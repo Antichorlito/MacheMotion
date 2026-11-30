@@ -325,6 +325,7 @@ body.mob.painting main.app{padding-bottom:var(--pH,300px)!important}
 body.mob.editing #mDock button[data-d=fondo]{display:none}
 body.mob #edBanner{flex:none;margin:0!important;border-radius:0!important;padding:4px 10px!important;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px}body.mob #edBanner button{min-height:30px!important;padding:2px 10px!important;font-size:13px!important}
 body.mob #toast{bottom:calc(var(--dockH,60px) + 10px)!important;max-width:86vw}body.mob.painting #toast{bottom:auto!important;top:12px}
+#exQ small{font-weight:400;opacity:.7;font-size:12px}
 </style>
 </head>
 <body>
@@ -658,6 +659,9 @@ body.mob #toast{bottom:calc(var(--dockH,60px) + 10px)!important;max-width:86vw}b
     <div class="tab" id="t-exportar">
       <h2>Exportar reel</h2>
       <p class="note" id="exInfo"></p>
+      <span class="ctl"><span>Calidad del video</span></span>
+      <div class="seg" id="exQ"><button data-q="9">Alta<small> · 9 Mbps</small></button><button data-q="5">Redes<small> · 5 Mbps</small></button><button data-q="3">Ligero<small> · 3 Mbps</small></button></div>
+      <p class="note" id="exQNote"></p>
       <button id="exMp4" class="primary wide">Exportar MP4 cuadro por cuadro</button>
       <p class="note">Sale perfecto aunque tu teléfono sea lento. Funciona en Chrome y Edge, y en Safari reciente.</p>
       <button id="exRec" class="wide">Grabar en tiempo real (respaldo)</button>
@@ -2985,7 +2989,7 @@ async function exportMP4(){if(recording)return;const msg=m=>{$('exMsg').textCont
   if(!('VideoEncoder' in window)){msg('Este navegador no permite el MP4 cuadro por cuadro. Usa "Grabar en tiempo real" (Chrome o Edge sí lo permiten).');return;}
   setPlay(null);msg('Preparando…');let M;try{M=await loadMuxer();}catch(e){msg('No pude cargar el armador de MP4: la primera vez necesita internet. Usa "Grabar en tiempo real".');return;}
   const fps=S.fps,dur=total(),N=Math.max(1,Math.round(dur*fps));let vcfg=null;
-  for(const c of['avc1.640028','avc1.4d0028','avc1.42002a','avc1.420028']){const cfg={codec:c,width:W,height:H,bitrate:9e6,framerate:fps};try{const r=await VideoEncoder.isConfigSupported(cfg);if(r.supported){vcfg=cfg;break;}}catch(e){}}
+  for(const c of['avc1.640028','avc1.4d0028','avc1.42002a','avc1.420028']){const cfg={codec:c,width:W,height:H,bitrate:exQ()*1e6,framerate:fps};try{const r=await VideoEncoder.isConfigSupported(cfg);if(r.supported){vcfg=cfg;break;}}catch(e){}}
   if(!vcfg){msg('Este dispositivo no puede crear video H.264. Usa "Grabar en tiempo real".');return;}
   let abuf=null,acfg=null,acodec=null;
   if(hasAudio()&&'AudioEncoder' in window&&window.OfflineAudioContext){for(const[c,mc]of[['mp4a.40.2','aac'],['opus','opus']]){const cfg={codec:c,sampleRate:48000,numberOfChannels:2,bitrate:160000};try{const r=await AudioEncoder.isConfigSupported(cfg);if(r.supported){acfg=cfg;acodec=mc;break;}}catch(e){}}
@@ -3724,6 +3728,14 @@ if(DRV_ON){
   setInterval(()=>{if(B.classList.contains('mob'))syncDock();},1500);
 }
 
+
+/* calidad del video exportado */
+function exQ(){let q=5;try{q=+localStorage.getItem('mm-exq')||5;}catch(e){}return [3,5,9].includes(q)?q:5;}
+function exQUI(){const q=exQ(),d=total();[...$('exQ').children].forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.q===q)));
+  const mb=Math.round(d*(q*1e6+128e3)/8/1048576);$('exQNote').textContent=`Tu reel de ${d.toFixed(0)} s pesará unos ${Math.max(1,mb)} MB. ${q===9?'Para guardar el original con la mejor calidad.':q===5?'Para Instagram, TikTok y YouTube: se ve igual y pesa casi la mitad.':'Para mandar por WhatsApp o compartir avances.'}`;}
+$('exQ').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;try{localStorage.setItem('mm-exq',b.dataset.q);}catch(_){}exQUI();});
+{const o=exInfo;exInfo=function(){o.apply(this,arguments);try{exQUI();}catch(e){}};}
+
 genInitUI();loopUIInit();throwInit();$('mScript').onclick=()=>{try{closeMenu();}catch(e){}openScript();};$('scScript').onclick=openScript;
 /* estilo y sonido */
 function syncStyle(){document.querySelectorAll('#fpsSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.f===S.fps));document.querySelectorAll('#trSeg button').forEach(b=>b.classList.toggle('on',b.dataset.tr===S.trans));
@@ -3748,7 +3760,7 @@ $('exRec').onclick=async()=>{
   const stream=cv.captureStream(30);if(dest)dest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr));
   const types=dest?['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']:['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
   const mime=types.find(m=>{try{return MediaRecorder.isTypeSupported(m);}catch(e){return false;}})||'';
-  let rec;try{rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:10e6}:{videoBitsPerSecond:10e6});}catch(e){$('exMsg').textContent='No se pudo iniciar la grabación en este navegador.';return;}
+  let rec;try{rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:exQ()*1e6}:{videoBitsPerSecond:exQ()*1e6});}catch(e){$('exMsg').textContent='No se pudo iniciar la grabación en este navegador.';return;}
   const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};const stopped=new Promise(r=>rec.onstop=r);
   recording=true;$('exRec').disabled=true;$('exSave').disabled=true;$('exMsg').textContent='Grabando…';$('exVid').style.display='none';
   const dur=total();renderAt(0,'export');rec.start(250);if(dest)startAudio(0,dest);const t0=performance.now();
