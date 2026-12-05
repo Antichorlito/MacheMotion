@@ -442,6 +442,8 @@ body.mob:not(.editing) #edBanner{display:none!important}
 .txSw{width:30px;height:30px;min-width:30px!important;min-height:30px!important;border-radius:50%!important;padding:0!important;border:2px solid rgba(0,0,0,.25)!important}.txSw.on{outline:3px solid var(--red);outline-offset:1px}.txSw.none{background:#fff;font-size:14px}
 .txPre{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 body.mob .txEd{top:auto;left:0;width:auto;height:56vh;border-radius:18px 18px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
+.txStyles{margin:8px 0;padding:8px;border-radius:10px;background:rgba(0,0,0,.05)}.txStyList{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.txSty{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.txSty button{min-height:32px;font-size:12.5px;padding:3px 8px}.txSty .txStyName{flex:1;text-align:left;font-weight:700;font-size:14px}.txSty.def .txStyName{color:var(--red)}
 </style>
 </head>
 <body>
@@ -5039,7 +5041,7 @@ function txEditor(x){if(!x)return;TLSEL={kind:'text',id:x.id};try{renderTL();}ca
   const T=TXSTYLE(x);
   const body=el('div',{class:'txBody'},
     sec('Texto',ta,el('div',{class:'row wrap'},el('button',{class:x.upper?'on':null,text:'AA Mayúsculas',onclick:e=>{x.upper=!x.upper;e.target.classList.toggle('on',x.upper);commit();}}),el('button',{text:'Duplicar',onclick:()=>{tlDup();close();}}),el('button',{text:'🗑 Borrar',onclick:()=>{tlDelete();close();}}))),
-    sec('Fuente',fonts,rng('Tamaño',()=>x.size||(T.sub?64:110),v=>{x.size=v;},20,420,1,v=>v+' px'),
+    sec('Fuente',fonts,rng('Tamaño',()=>x.size||(T.sub?64:110),v=>{x.size=v;},20,420,1,v=>v+' px'),txStylesUI(x,()=>{const bd=$('txEd')&&$('txEd').querySelector('.txBody'),sc=bd?bd.scrollTop:0;txEditor(x);requestAnimationFrame(()=>{const b2=$('txEd')&&$('txEd').querySelector('.txBody');if(b2)b2.scrollTop=sc;});}),
       seg([[400,'Normal'],[600,'Semi'],[800,'Negrita'],[900,'Gruesa']],()=>x.weight??(T.sub?600:800),v=>{x.weight=v;}),
       el('div',{class:'row wrap'},el('button',{class:x.italic?'on':null,text:'Cursiva',style:'font-style:italic',onclick:e=>{x.italic=!x.italic;e.currentTarget.classList.toggle('on',x.italic);commit();}})),
       rng('Espacio entre letras',()=>x.ls||0,v=>{x.ls=v;},-5,30,1,v=>v+''),rng('Espacio entre renglones',()=>x.lh||1.05,v=>{x.lh=v;},.7,1.8,.05,v=>v.toFixed(2))),
@@ -5058,6 +5060,29 @@ function txEditor(x){if(!x)return;TLSEL={kind:'text',id:x.id};try{renderTL();}ca
   TXE={x,sync:()=>{const r=body.querySelector('.txR input');if(r&&document.activeElement!==r){r.value=x.size;r.parentElement.querySelector('output').textContent=x.size+' px';}}};setTimeout(()=>ta.focus({preventScroll:true}),60);}
 /* botón en el panel del texto de la línea de tiempo */
 renderInsp=(o=>function(){const r=o.apply(this,arguments);try{if(TLSEL&&TLSEL.kind==='text'){const b=$('tlInsp');const x=(S.texts||[]).find(q=>q.id===TLSEL.id);if(b&&x&&!b.querySelector('.txOpen')){const h=b.querySelector('h3');const bt=el('button',{class:'primary txOpen',text:'✏️ Editor completo (fuente, color, contorno…)',onclick:()=>txEditor(x)});if(h)h.after(bt);else b.prepend(bt);}}}catch(e){}return r;})(renderInsp);
+
+/* ================= FORMATOS DE TEXTO GUARDADOS ================= */
+const TXKEYS=['font','size','weight','italic','color','stroke','strokeW','shadow','bg','bgA','align','pos','style','ls','lh','upper'];
+function txLoadStyles(){let ls=[];try{ls=JSON.parse(localStorage.getItem('mm-txstyles')||'[]');}catch(e){}const m=new Map();[...ls,...(S.txStyles||[])].forEach(s=>{if(s&&s.id)m.set(s.id,s);});return[...m.values()];}
+function txSaveStyles(list){S.txStyles=list;try{localStorage.setItem('mm-txstyles',JSON.stringify(list));}catch(e){}commit();}
+function txDefId(){return S.txDef!==undefined?S.txDef:(localStorage.getItem('mm-txdef')||null);}
+function txSetDef(id){S.txDef=id||null;try{id?localStorage.setItem('mm-txdef',id):localStorage.removeItem('mm-txdef');}catch(e){}commit();}
+const txPick=x=>{const o={};TXKEYS.forEach(k=>{if(x[k]!==undefined&&x[k]!=='')o[k]=x[k];else if(x[k]==='')o[k]='';});return o;};
+function txApply(x,props){TXKEYS.forEach(k=>{delete x[k];});Object.assign(x,JSON.parse(JSON.stringify(props)));if(!x.style)x.style='titulo';if(!x.pos)x.pos='abajo';}
+function txDefProps(){const id=txDefId();if(!id)return null;const s=txLoadStyles().find(q=>q.id===id);return s?s.props:null;}
+/* los textos nuevos y los subtítulos del guion usan el formato predeterminado */
+buildFromScript=(o=>function(){const r=o.apply(this,arguments);const d=txDefProps();if(d&&r&&r.subs)r.subs.forEach(x=>txApply(x,d));return r;})(buildFromScript);
+{const b=$('tlText');if(b){const oc=b.onclick;b.onclick=function(){const n=(S.texts||[]).length;const r=oc&&oc.apply(this,arguments);const d=txDefProps();if(d&&(S.texts||[]).length>n){const x=S.texts[S.texts.length-1];const keep={text:x.text,start:x.start,dur:x.dur,lane:x.lane,id:x.id};txApply(x,d);Object.assign(x,keep);if(keep.lane==null)delete x.lane;commit();}return r;};}}
+function txStylesUI(x,refresh){const box=el('div',{class:'txStyles'});const draw=()=>{box.textContent='';const list=txLoadStyles(),def=txDefId();
+    box.append(el('div',{class:'row wrap'},el('button',{class:'primary',text:'💾 Guardar este formato',onclick:async()=>{const n=prompt('Nombre del formato (ej. Subtítulos, Título grande)',x.style==='subtitulo'?'Subtítulos':'Mi formato');if(!n)return;const st={id:nid(),name:n.trim().slice(0,30),props:txPick(x)};const l=txLoadStyles();l.push(st);txSaveStyles(l);
+        if(!def&&await confirmBox('¿Usarlo siempre?',`¿Quieres que "${st.name}" sea el formato de los textos nuevos y de los subtítulos que crea el guion?`,'Sí, usarlo siempre'))txSetDef(st.id);toast('Formato "'+st.name+'" guardado.');draw();}})));
+    if(!list.length){box.append(el('p',{class:'note',text:'Guarda el tamaño, fuente, colores y estilo de este texto para reusarlo con un toque.'}));return;}
+    const g=el('div',{class:'txStyList'});list.forEach(st=>{const isDef=st.id===def,row=el('div',{class:'txSty'+(isDef?' def':'')});
+      row.append(el('button',{class:'txStyName',title:'Aplicar a este texto',onclick:()=>{const keep={text:x.text,start:x.start,dur:x.dur,lane:x.lane,dx:x.dx,dy:x.dy};txApply(x,st.props);Object.keys(keep).forEach(k=>{if(keep[k]!=null)x[k]=keep[k];});commit();refresh();}},st.name+(isDef?' ⭐':'')),
+        el('button',{text:isDef?'Predeterminado':'Usar siempre',title:'Para textos nuevos y subtítulos del guion',class:isDef?'on':null,onclick:()=>{txSetDef(isDef?null:st.id);toast(isDef?'Sin formato predeterminado.':'"'+st.name+'" se usará en los textos nuevos y en los subtítulos del guion.');draw();}}),
+        el('button',{text:'Aplicar a todos',title:'Aplica este formato a todos los textos del video',onclick:async()=>{const n=(S.texts||[]).length;if(!await confirmBox('Aplicar a todos',`¿Aplicar "${st.name}" a los ${n} textos del video? Se conserva lo que dicen, cuándo salen y dónde los moviste.`,'Aplicar a todos'))return;(S.texts||[]).forEach(t2=>{const keep={text:t2.text,start:t2.start,dur:t2.dur,lane:t2.lane,dx:t2.dx,dy:t2.dy,id:t2.id};txApply(t2,st.props);Object.keys(keep).forEach(k=>{if(keep[k]!=null)t2[k]=keep[k];});});commit();refresh();toast('Formato aplicado a '+n+' textos.');}}),
+        el('button',{text:'×','aria-label':'Borrar formato '+st.name,onclick:async()=>{if(!await confirmBox('Borrar formato','¿Borrar "'+st.name+'"? Los textos que ya lo usan no cambian.','Borrar'))return;txSaveStyles(txLoadStyles().filter(q=>q.id!==st.id));if(isDef)txSetDef(null);draw();}}));g.append(row);});box.append(g);};
+  draw();return box;}
 
 genInitUI();loopUIInit();throwInit();$('mScript').onclick=()=>{try{closeMenu();}catch(e){}openScript();};$('scScript').onclick=openScript;
 /* estilo y sonido */
