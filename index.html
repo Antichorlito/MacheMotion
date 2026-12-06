@@ -451,6 +451,11 @@ body.mob .txEd{top:auto;left:0;width:auto;height:56vh;border-radius:18px 18px 0 
 .fxCards.small{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}.fxCards.small .fxCard{padding:6px 4px}.fxCards.small .ic{font-size:20px}.fxCards.small b{font-size:12px}
 .fxTargets{display:flex;flex-direction:column;gap:2px;margin:4px 0 8px}.afx{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.afxFine{margin-top:8px}.afxFine summary{cursor:pointer;font-weight:600;padding:6px 0}
 .clip.a.fxrg{background:repeating-linear-gradient(45deg,#6b4ea0,#6b4ea0 10px,#5a3f8c 10px,#5a3f8c 20px)!important;color:#fff}
+
+.clip.grp{outline:3px solid #f5b400;outline-offset:-3px;box-shadow:0 0 0 2px rgba(245,180,0,.35)}
+#tlGrpBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff4cc;border:1px solid #f5b400;color:#5a4300;border-radius:10px;padding:6px 10px;margin:4px 0;font-size:13px}
+#tlGrpBar[hidden]{display:none}#tlGrpBar span{flex:1;min-width:180px}#tlGrpBar .grpD{font-variant-numeric:tabular-nums}#tlGrpBar button{min-height:32px;padding:4px 14px}
+.grpList label.dim{opacity:.55}.grpList small{opacity:.7}
 </style>
 </head>
 <body>
@@ -5138,6 +5143,7 @@ function acMenu(e,c){e.preventDefault();e.stopPropagation();document.querySelect
   it('✂️ Cortar aquí ('+T.toFixed(2)+' s)',()=>{const c2=acSplitAt(c,T);if(c2){TLSEL={kind:'audio',id:c2.id};commit();toast('Clip cortado.');}});
   if(tl>c.start+.05&&tl<c.start+c.dur-.05)it('✂️ Cortar en la línea de tiempo ('+tl.toFixed(2)+' s)',()=>{const c2=acSplitAt(c,tl);if(c2){TLSEL={kind:'audio',id:c2.id};commit();toast('Clip cortado.');}});
   it('🔪 Dividir por silencios…',()=>acSplitSilences(c));it('🎬 Acomodar en los subtítulos del guion',()=>acAlignSubs(c));
+  m.append(el('hr'));it('⏩ Seleccionar de aquí en adelante…',()=>grpFromHere(c.start));if(TLGRP)it('✖ Quitar la selección',()=>grpClear());
   m.append(el('hr'));it('Duplicar',()=>{TLSEL={kind:'audio',id:c.id};tlDup();});it('🗑 Borrar',()=>{TLSEL={kind:'audio',id:c.id};tlDelete();});
   document.body.append(m);const mw=m.offsetWidth,mh=m.offsetHeight;m.style.left=Math.min(e.clientX,innerWidth-mw-8)+'px';m.style.top=Math.min(e.clientY,innerHeight-mh-8)+'px';
   setTimeout(()=>{const off=ev=>{if(!m.contains(ev.target)){m.remove();removeEventListener('pointerdown',off,true);}};addEventListener('pointerdown',off,true);},0);}
@@ -5265,6 +5271,63 @@ renderInsp=(o=>function(){const sel=TLSEL,b=$('tlInsp');
     if(sel&&sel.kind==='track'){const tr=S.tracks.find(x=>x.id===sel.id);if(tr){const idx=S.tracks.indexOf(tr);b.append(el('div',{class:'row'},el('button',{text:'▲ Subir canal',disabled:idx<=0,onclick:()=>{S.tracks.splice(idx,1);S.tracks.splice(idx-1,0,tr);commit();}}),el('button',{text:'▼ Bajar canal',disabled:idx>=S.tracks.length-1,onclick:()=>{S.tracks.splice(idx,1);S.tracks.splice(idx+1,0,tr);commit();}})),afxEditor(tr,'de todo el canal'));}}}catch(e){console.error(e);}return r;})(renderInsp);
 /* filas de los canales de efecto en la línea de tiempo */
 renderTL=(o=>function(){const r=o.apply(this,arguments);try{document.querySelectorAll('.clip.a.miss').forEach(ce=>{const ref=ce.__ref;if(!ref)return;const f=findClip(ref.id);if(f&&f.c.rg){ce.classList.remove('miss');ce.classList.add('fxrg');}});}catch(e){}return r;})(renderTL);
+
+
+/* ================= SELECCIONAR DE AQUÍ EN ADELANTE ================= */
+let TLGRP=null;
+const GRPKEY='mm-grpoff';
+function grpOffLoad(){try{const v=JSON.parse(localStorage.getItem(GRPKEY)||'null');if(Array.isArray(v))return v;}catch(e){}return null;}
+function grpOffSave(a){try{localStorage.setItem(GRPKEY,JSON.stringify(a));}catch(e){}}
+const isMusicName=n=>/m[uú]sica|music/i.test(n||'');
+function grpHas(ref){return!!(TLGRP&&ref&&TLGRP.items.some(r=>r.kind===ref.kind&&r.id===ref.id));}
+function grpObj(r){if(r.kind==='text')return(S.texts||[]).find(x=>x.id===r.id);if(r.kind==='fx')return(S.fx||[]).find(x=>x.id===r.id);const f=findClip(r.id);return f&&f.c;}
+function grpClean(){if(!TLGRP)return;TLGRP.items=TLGRP.items.filter(r=>grpObj(r));if(!TLGRP.items.length)TLGRP=null;}
+function grpClear(){if(!TLGRP)return;TLGRP=null;renderTL();}
+/* canales que se pueden elegir: cada pista de audio + textos + efectos visuales */
+function grpChannels(T0){const n=(arr)=>arr.filter(x=>x.start>=T0-.001).length;const ch=[];
+  (S.tracks||[]).forEach(tr=>ch.push({key:'tr:'+tr.name,label:tr.name,count:n(tr.clips),list:()=>tr.clips.map(c=>({kind:'audio',id:c.id,o:c}))}));
+  ch.push({key:'textos',label:'Subtítulos y textos',count:n(S.texts||[]),list:()=>(S.texts||[]).map(x=>({kind:'text',id:x.id,o:x}))});
+  ch.push({key:'vfx',label:'Efectos visuales',count:n(S.fx||[]),list:()=>(S.fx||[]).map(x=>({kind:'fx',id:x.id,o:x}))});
+  return ch;}
+function grpFromHere(T0){T0=Math.max(0,+T0||0);const ch=grpChannels(T0);let off=grpOffLoad();if(!off)off=ch.filter(c=>isMusicName(c.label)).map(c=>c.key);
+  openSheet('Seleccionar de aquí en adelante',b=>{
+    b.append(el('p',{class:'note',text:`Marco todo lo que empieza desde el segundo ${T0.toFixed(1)} hasta el final, en los canales que elijas. Luego arrastras cualquiera de los clips marcados y se mueven juntos.`}));
+    const box=el('div',{class:'fxTargets grpList'}),cbs=[];
+    ch.forEach(c=>{const cb=el('input',{type:'checkbox',checked:!off.includes(c.key)});cbs.push([c,cb]);box.append(el('label',{class:'row'+(c.count?'':' dim')},cb,' '+c.label,el('small',{text:c.count?` · ${c.count} clip${c.count!==1?'s':''}`:' · nada después de aquí'})));});
+    b.append(box,el('div',{class:'row'},el('button',{class:'primary',text:'Seleccionar',onclick:()=>{
+      const offN=cbs.filter(([c,cb])=>!cb.checked).map(([c])=>c.key);const prev=grpOffLoad()||[];grpOffSave([...new Set(prev.filter(k=>!ch.some(c=>c.key===k)).concat(offN))]);
+      const items=[];cbs.forEach(([c,cb])=>{if(cb.checked)c.list().forEach(r=>{if(r.o.start>=T0-.001)items.push({kind:r.kind,id:r.id});});});
+      closeSheet();if(!items.length){TLGRP=null;renderTL();toast('No hay nada después de ese punto en esos canales.');return;}
+      TLGRP={t0:T0,items};renderTL();toast(items.length+' clips marcados. Arrastra cualquiera y se mueven juntos.',3500);}}),el('button',{text:'Cancelar',onclick:closeSheet})));});}
+/* menú de clic derecho / toque largo para textos, efectos visuales y escenas */
+function grpMenu(e,T0,ce){e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();document.querySelectorAll('.acMenu').forEach(m=>m.remove());
+  const m=el('div',{class:'acMenu',role:'menu'});m.append(el('button',{role:'menuitem',text:'⏩ Seleccionar de aquí en adelante…',onclick:()=>{m.remove();grpFromHere(T0);}}));
+  if(TLGRP)m.append(el('button',{role:'menuitem',text:'✖ Quitar la selección',onclick:()=>{m.remove();grpClear();}}));
+  document.body.append(m);const mw=m.offsetWidth,mh=m.offsetHeight;m.style.left=Math.min(e.clientX,innerWidth-mw-8)+'px';m.style.top=Math.min(e.clientY,innerHeight-mh-8)+'px';
+  setTimeout(()=>{const off=ev=>{if(!m.contains(ev.target)){m.remove();removeEventListener('pointerdown',off,true);}};addEventListener('pointerdown',off,true);},0);}
+function grpRefStart(ref){if(ref.kind==='scene'){const i=S.scenes.findIndex(s=>s.id===ref.id);return i<0?0:sceneStart(i);}const o=grpObj(ref);return o?o.start:0;}
+/* arrastrar el grupo */
+function grpDrag(e,ce,ref){e.stopImmediatePropagation();e.stopPropagation();e.preventDefault();ce.setPointerCapture(e.pointerId);
+  const objs=TLGRP.items.map(r=>({r,o:grpObj(r)})).filter(q=>q.o);objs.forEach(q=>q.s0=q.o.start);const minS=Math.min(...objs.map(q=>q.s0)),x0=e.clientX;let moved=false;
+  const els=[...document.querySelectorAll('#tlContent .clip.grp')].map(c=>({c,o:grpObj(c.__ref)})).filter(q=>q.o);
+  const ids=new Set(objs.map(q=>q.r.id));const pts=[0];let a=0;S.scenes.forEach(s=>{a+=s.dur;pts.push(a);});
+  (S.texts||[]).concat(S.fx||[]).forEach(x=>{if(!ids.has(x.id))pts.push(x.start+x.dur,x.start);});(S.tracks||[]).forEach(tr=>tr.clips.forEach(c=>{if(!ids.has(c.id))pts.push(c.start+c.dur,c.start);}));
+  const mv=ev=>{if(Math.abs(ev.clientX-x0)>3)moved=true;if(!moved)return;let d=Math.max(-minS,(ev.clientX-x0)/pps);const cand=minS+d;let best=null,bd=10/pps;pts.forEach(q=>{const dd=Math.abs(q-cand);if(dd<bd){bd=dd;best=q;}});if(best!=null)d=best-minS;
+    d=Math.round(d*1000)/1000;objs.forEach(q=>q.o.start=Math.max(0,+(q.s0+d).toFixed(3)));els.forEach(q=>q.c.style.left=q.o.start*pps+'px');const lb=$('tlGrpBar')&&$('tlGrpBar').querySelector('.grpD');if(lb)lb.textContent=(d>=0?'+':'')+d.toFixed(2)+' s';};
+  const up=()=>{ce.removeEventListener('pointermove',mv);ce.removeEventListener('pointerup',up);ce.removeEventListener('pointercancel',up);
+    if(moved){TLGRP.t0=Math.min(...objs.map(q=>q.o.start));commit();}else{TLSEL={kind:ref.kind,id:ref.id};renderTL();}};
+  ce.addEventListener('pointermove',mv);ce.addEventListener('pointerup',up);ce.addEventListener('pointercancel',up);}
+bindClip=(o=>function(ce,ref){o.apply(this,arguments);
+  ce.addEventListener('pointerdown',e=>{if(!TLGRP||!grpHas(ref)||e.button>0)return;if(e.target.classList.contains('eL')||e.target.classList.contains('eR'))return;grpDrag(e,ce,ref);},{capture:true});
+  if(ref.kind==='audio')return;
+  const T0=()=>grpRefStart(ref);ce.addEventListener('contextmenu',e=>grpMenu(e,T0(),ce));
+  let lt=null,sx=0,sy=0;ce.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;sx=e.clientX;sy=e.clientY;clearTimeout(lt);lt=setTimeout(()=>grpMenu({clientX:sx,clientY:sy},T0(),ce),600);});
+  ['pointerup','pointercancel'].forEach(k=>ce.addEventListener(k,()=>clearTimeout(lt)));ce.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)>10)clearTimeout(lt);});})(bindClip);
+/* marcar los clips del grupo y la barrita de aviso */
+renderTL=(o=>function(){const r=o.apply(this,arguments);try{grpClean();document.querySelectorAll('#tlContent .clip').forEach(c=>{if(c.__ref&&grpHas(c.__ref))c.classList.add('grp');});
+  let bar=$('tlGrpBar');const sc=$('tlScroll'),wr=sc&&(sc.closest('.tlwrap')||sc);if(!bar&&wr){bar=el('div',{id:'tlGrpBar',role:'status'});wr.parentNode.insertBefore(bar,wr);}
+  if(bar){bar.textContent='';bar.hidden=!TLGRP;if(TLGRP)bar.append(el('span',{text:`⏩ ${TLGRP.items.length} clips marcados desde ${TLGRP.t0.toFixed(1)} s — arrastra cualquiera para moverlos juntos`}),el('b',{class:'grpD'}),el('button',{text:'Listo',onclick:grpClear}));}}catch(e){console.error(e);}return r;})(renderTL);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&TLGRP&&$('sheet').hidden){grpClear();}});
 
 genInitUI();loopUIInit();throwInit();$('mScript').onclick=()=>{try{closeMenu();}catch(e){}openScript();};$('scScript').onclick=openScript;
 /* estilo y sonido */
