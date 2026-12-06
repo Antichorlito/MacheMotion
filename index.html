@@ -456,6 +456,7 @@ body.mob .txEd{top:auto;left:0;width:auto;height:56vh;border-radius:18px 18px 0 
 #tlGrpBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff4cc;border:1px solid #f5b400;color:#5a4300;border-radius:10px;padding:6px 10px;margin:4px 0;font-size:13px}
 #tlGrpBar[hidden]{display:none}#tlGrpBar span{flex:1;min-width:180px}#tlGrpBar .grpD{font-variant-numeric:tabular-nums}#tlGrpBar button{min-height:32px;padding:4px 14px}
 .grpList label.dim{opacity:.55}.grpList small{opacity:.7}
+.txAuto{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -5027,8 +5028,8 @@ const TXFONTS={archivo:['Moderna','Archivo,"Helvetica Neue",Arial,sans-serif'],i
 const TXSTYLE=x=>{const sub=x.style==='subtitulo';return{sub,fam:(TXFONTS[x.font]||TXFONTS.archivo)[1],w:x.weight??(sub?600:800),it:!!x.italic,sh:x.shadow??(sub?0:18),bg:x.bg??(sub?'#000000':''),bgA:x.bgA??.72,
   al:x.align||(sub||x.pos==='centro'?'center':'left'),st:x.stroke||'',stW:x.strokeW??0,ls:x.ls||0,lh:x.lh||1.05,up:!!x.upper};};
 drawTexts=function(Tg,mode){TXTBOX=[];const vis=(S.texts||[]).filter(x=>Tg>=x.start&&Tg<x.start+x.dur).sort((a,b)=>(a.lane|0)-(b.lane|0)),stk={};
-  vis.forEach(x=>{const off=stk[x.pos||'abajo']||0,lt=Tg-x.start,T=TXSTYLE(x);let full=x.text||'';if(T.up)full=full.toUpperCase();let txt=full;if(x.style==='maquina')txt=txt.slice(0,Math.floor(lt*14));
-    const sz=x.size||(T.sub?64:110),lh=sz*T.lh,fl=full.split('\n').length,fbh=fl*lh,lines=txt.split('\n'),bh=lines.length*lh;const y0=x.pos==='arriba'?170+off:x.pos==='centro'?H/2-fbh/2+sz*.8+off:H-150-fbh+sz*.8-off;stk[x.pos||'abajo']=off+fbh+28;
+  vis.forEach(x=>{const off=stk[x.pos||'abajo']||0,lt=Tg-x.start,T=TXSTYLE(x),A=txAuto(x);let full=x.text||'';if(T.up)full=full.toUpperCase();let fit=null;if(A){fit=txFit(full,T);full=fit.text;T.al='center';}let txt=full;if(x.style==='maquina')txt=txt.slice(0,Math.floor(lt*14));
+    const sz=fit?fit.sz:x.size||(T.sub?64:110),lh=sz*T.lh,fl=full.split('\n').length,fbh=fl*lh,lines=txt.split('\n'),bh=lines.length*lh;const y0=x.pos==='arriba'?170+off:x.pos==='centro'?H/2-fbh/2+sz*.8+off:A?subBot()-fbh+sz*.8-off:H-150-fbh+sz*.8-off;stk[x.pos||'abajo']=off+fbh+(A?sz*.35:28);
     const dx=x.dx||0,dy=x.dy||0;ctx.setTransform(1,0,0,1,dx,dy);ctx.globalCompositeOperation='source-over';ctx.font=`${T.it?'italic ':''}${T.w} ${sz}px ${T.fam}`;ctx.textBaseline='alphabetic';try{ctx.letterSpacing=(T.ls*sz/100)+'px';}catch(e){}
     ctx.textAlign=T.al;const xx=T.al==='center'?W/2:T.al==='right'?W-70:70;let mw=0;full.split('\n').forEach(ln=>{mw=Math.max(mw,ctx.measureText(ln).width);});const lx=T.al==='center'?xx-mw/2:T.al==='right'?xx-mw:xx;
     TXTBOX.push({id:x.id,x:lx+dx-24,y:y0-sz*.9+dy-16,w:mw+48,h:(fl-1)*lh+sz*1.25+32});
@@ -5048,8 +5049,8 @@ const txHit=(p,b)=>{const hs=TXH.size*1.3;if(Math.abs(p.x-(b.x+b.w))<hs&&Math.ab
 /* cuadrito para cambiar el tamaño y botón ✎ para el editor (antes que arrastrar) */
 cv.addEventListener('pointerdown',e=>{if(PAINT||EDIT||e.button>0||typeof playMode!=='undefined'&&playMode||!TLSEL||TLSEL.kind!=='text')return;const p=toCanvas(e),b=TXTBOX.find(q=>q.id===TLSEL.id);if(!b)return;const h=txHit(p,b);if(!h)return;
   e.stopImmediatePropagation();e.preventDefault();const x=(S.texts||[]).find(q=>q.id===TLSEL.id);if(!x)return;if(h==='edit'){txEditor(x);return;}
-  cv.setPointerCapture(e.pointerId);const ax=b.x,ay=b.y+b.h,d0=Math.hypot(p.x-ax,p.y-ay)||1,s0=x.size||(x.style==='subtitulo'?64:110);
-  const mv=ev=>{const q=toCanvas(ev);x.size=Math.round(clamp(s0*Math.hypot(q.x-ax,q.y-ay)/d0,20,420));req();txSync();};const up=()=>{cv.removeEventListener('pointermove',mv);cv.removeEventListener('pointerup',up);cv.removeEventListener('pointercancel',up);commit();};
+  cv.setPointerCapture(e.pointerId);const ax=b.x,ay=b.y+b.h,d0=Math.hypot(p.x-ax,p.y-ay)||1,A0=txAuto(x),s0=A0?subSize():x.size||(x.style==='subtitulo'?64:110);if(A0)toast('Cambia el tamaño de todos los subtítulos.');
+  const mv=ev=>{const q=toCanvas(ev),v=Math.round(clamp(s0*Math.hypot(q.x-ax,q.y-ay)/d0,20,420));if(A0)S.subSize=clamp(v,36,110);else x.size=v;req();txSync();};const up=()=>{cv.removeEventListener('pointermove',mv);cv.removeEventListener('pointerup',up);cv.removeEventListener('pointercancel',up);commit();};
   cv.addEventListener('pointermove',mv);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);},{capture:true});
 cv.addEventListener('dblclick',e=>{if(PAINT||EDIT)return;const x=txtAt(toCanvas(e));if(x){e.stopImmediatePropagation();txEditor(x);}},{capture:true});
 cv.addEventListener('pointermove',e=>{if(e.buttons||PAINT||EDIT||!TLSEL||TLSEL.kind!=='text')return;const b=TXTBOX.find(q=>q.id===TLSEL.id);if(!b)return;const h=txHit(toCanvas(e),b);if(h)cv.style.cursor=h==='size'?'nesw-resize':'pointer';});
@@ -5070,7 +5071,7 @@ function txEditor(x){if(!x)return;TLSEL={kind:'text',id:x.id};try{renderTL();}ca
   const T=TXSTYLE(x);
   const body=el('div',{class:'txBody'},
     sec('Texto',ta,el('div',{class:'row wrap'},el('button',{class:x.upper?'on':null,text:'AA Mayúsculas',onclick:e=>{x.upper=!x.upper;e.target.classList.toggle('on',x.upper);commit();}}),el('button',{text:'Duplicar',onclick:()=>{tlDup();close();}}),el('button',{text:'🗑 Borrar',onclick:()=>{tlDelete();close();}}))),
-    sec('Fuente',fonts,rng('Tamaño',()=>x.size||(T.sub?64:110),v=>{x.size=v;},20,420,1,v=>v+' px'),txStylesUI(x,()=>{const bd=$('txEd')&&$('txEd').querySelector('.txBody'),sc=bd?bd.scrollTop:0;txEditor(x);requestAnimationFrame(()=>{const b2=$('txEd')&&$('txEd').querySelector('.txBody');if(b2)b2.scrollTop=sc;});}),
+    sec('Fuente',fonts,(txAuto(x)?rng('Tamaño de todos los subtítulos',()=>subSize(),v=>{S.subSize=v;},36,110,1,v=>v+' px'):rng('Tamaño',()=>x.size||(T.sub?64:110),v=>{x.size=v;},20,420,1,v=>v+' px')),txStylesUI(x,()=>{const bd=$('txEd')&&$('txEd').querySelector('.txBody'),sc=bd?bd.scrollTop:0;txEditor(x);requestAnimationFrame(()=>{const b2=$('txEd')&&$('txEd').querySelector('.txBody');if(b2)b2.scrollTop=sc;});}),
       seg([[400,'Normal'],[600,'Semi'],[800,'Negrita'],[900,'Gruesa']],()=>x.weight??(T.sub?600:800),v=>{x.weight=v;}),
       el('div',{class:'row wrap'},el('button',{class:x.italic?'on':null,text:'Cursiva',style:'font-style:italic',onclick:e=>{x.italic=!x.italic;e.currentTarget.classList.toggle('on',x.italic);commit();}})),
       rng('Espacio entre letras',()=>x.ls||0,v=>{x.ls=v;},-5,30,1,v=>v+''),rng('Espacio entre renglones',()=>x.lh||1.05,v=>{x.lh=v;},.7,1.8,.05,v=>v.toFixed(2))),
@@ -5078,7 +5079,7 @@ function txEditor(x){if(!x)return;TLSEL={kind:'text',id:x.id};try{renderTL();}ca
     sec('Contorno',colr('Color',()=>x.stroke||'',v=>{x.stroke=v;if(v&&!x.strokeW)x.strokeW=4;},true),rng('Grosor',()=>x.strokeW||0,v=>{x.strokeW=v;if(v&&!x.stroke)x.stroke='#000000';},0,20,.5,v=>v+'')),
     sec('Sombra',rng('Intensidad',()=>x.shadow??(T.sub?0:18),v=>{x.shadow=v;},0,60,1,v=>v?v+'':'sin sombra')),
     sec('Fondo detrás del texto',colr('Caja',()=>x.bg??(T.sub?'#000000':''),v=>{x.bg=v;},true),rng('Opacidad de la caja',()=>x.bgA??.72,v=>{x.bgA=v;},.1,1,.05,v=>Math.round(v*100)+'%')),
-    sec('Acomodo',seg([['left','⬅ Izquierda'],['center','Centro'],['right','Derecha ➡']],()=>x.align||(T.sub||x.pos==='centro'?'center':'left'),v=>{x.align=v;}),
+    sec('Acomodo',txAutoUI(x),txAuto(x)?'':seg([['left','⬅ Izquierda'],['center','Centro'],['right','Derecha ➡']],()=>x.align||(T.sub||x.pos==='centro'?'center':'left'),v=>{x.align=v;}),
       seg([['arriba','Arriba'],['centro','En medio'],['abajo','Abajo']],()=>x.pos||'abajo',v=>{x.pos=v;delete x.dx;delete x.dy;}),el('button',{text:'Volver a su lugar',onclick:()=>{delete x.dx;delete x.dy;commit();}}),el('p',{class:'note',text:'También puedes arrastrarlo en el video y cambiar su tamaño con el cuadrito de arriba a la derecha.'})),
     sec('Cómo aparece',seg([['titulo','Normal'],['subtitulo','Subtítulo con caja'],['maquina','Máquina de escribir'],['parpadeo','Parpadeante']],()=>x.style||'titulo',v=>{x.style=v;}),
       el('div',{class:'row'},el('span',{text:'Inicio'}),numIn(x.start,.1,v=>{x.start=v;}),el('span',{text:'Duración'}),numIn(x.dur,.1,v=>{x.dur=Math.max(.2,v);},.2))),
@@ -5086,7 +5087,7 @@ function txEditor(x){if(!x)return;TLSEL={kind:'text',id:x.id};try{renderTL();}ca
       ['Subtítulo TV',{font:'archivo',weight:600,color:'#ffffff',stroke:'',strokeW:0,shadow:0,bg:'#000000',bgA:.72}],['Terror',{font:'terror',weight:700,color:'#c4281c',stroke:'#000000',strokeW:3,shadow:30,bg:''}],['Cómic',{font:'comic',weight:800,color:'#f7d046',stroke:'#000000',strokeW:5,shadow:0,bg:''}],
       ['Carta vieja',{font:'maquina',weight:700,color:'#2a1d14',stroke:'',strokeW:0,shadow:0,bg:'#efe6d2',bgA:.9}]].map(([n,o])=>el('button',{text:n,onclick:()=>{Object.assign(x,o);commit();txEditor(x);}})))));
   d.append(el('header',{class:'txHead'},el('b',{text:'✏️ Editor de texto'}),el('button',{class:'primary',text:'Listo',onclick:close})),body);
-  TXE={x,sync:()=>{const r=body.querySelector('.txR input');if(r&&document.activeElement!==r){r.value=x.size;r.parentElement.querySelector('output').textContent=x.size+' px';}}};setTimeout(()=>ta.focus({preventScroll:true}),60);}
+  TXE={x,sync:()=>{const r=body.querySelector('.txR input');if(r&&document.activeElement!==r){r.value=txAuto(x)?subSize():x.size;r.parentElement.querySelector('output').textContent=x.size+' px';}}};setTimeout(()=>ta.focus({preventScroll:true}),60);}
 /* botón en el panel del texto de la línea de tiempo */
 renderInsp=(o=>function(){const r=o.apply(this,arguments);try{if(TLSEL&&TLSEL.kind==='text'){const b=$('tlInsp');const x=(S.texts||[]).find(q=>q.id===TLSEL.id);if(b&&x&&!b.querySelector('.txOpen')){const h=b.querySelector('h3');const bt=el('button',{class:'primary txOpen',text:'✏️ Editor completo (fuente, color, contorno…)',onclick:()=>txEditor(x)});if(h)h.after(bt);else b.prepend(bt);}}}catch(e){}return r;})(renderInsp);
 
@@ -5377,6 +5378,26 @@ function openTranslate(){let L=curLang()!==baseLang()?curLang():'en';
     if(trTexts().some(x=>x.i18n&&x.i18n[L]!=null))b.append(el('button',{text:'🗑 Borrar la traducción a '+LANGS[L],onclick:async()=>{if(!await confirmBox('Borrar traducción','¿Borrar todos los subtítulos en '+LANGS[L]+'? El '+LANGS[baseLang()]+' no se toca.','Borrar'))return;if(curLang()===L)setLang(baseLang());(S.texts||[]).forEach(x=>{if(x.i18n)delete x.i18n[L];});commit();openTranslate();}}));};draw();});}
 {const ref=$('tlText');if(ref){const bt=el('button',{id:'tlLang',onclick:openTranslate});ref.after(bt);updLangBtn();}}
 refresh=(o=>function(){const r=o.apply(this,arguments);try{updLangBtn();}catch(e){}return r;})(refresh);
+
+/* ================= SUBTÍTULOS AUTOMÁTICOS (abajo, centrados, zona segura de reels) ================= */
+function subSize(){return S.subSize||60;}
+function subBot(){return H-430;}                 /* arriba de la zona del texto y botones de Instagram/TikTok */
+const SUBMAXW=820;                               /* deja margen a los lados y a los íconos de la derecha */
+function txAuto(x){return!!x&&(x.pos||'abajo')==='abajo'&&x.auto!==false;}
+const TXFIT=new Map();try{document.fonts.addEventListener('loadingdone',()=>{TXFIT.clear();req();});}catch(e){}
+function txFit(full,T){const base=subSize(),key=[full,base,T.fam,T.w,T.it,T.ls].join('|');const hit=TXFIT.get(key);if(hit)return hit;
+  const words=String(full).replace(/\s*\n\s*/g,' ').trim().split(/\s+/).filter(Boolean);const minS=Math.round(base*.78);let best=null;
+  for(let sz=base;sz>=minS;sz-=2){ctx.font=`${T.it?'italic ':''}${T.w} ${sz}px ${T.fam}`;try{ctx.letterSpacing=(T.ls*sz/100)+'px';}catch(e){}const w=t=>ctx.measureText(t).width+36;
+    const one=words.join(' ');if(w(one)<=SUBMAXW){best={text:one,sz};break;}
+    /* dos líneas lo más parejas posible */
+    let two=null,bm=1e9;for(let k=1;k<words.length;k++){const a=words.slice(0,k).join(' '),b=words.slice(k).join(' '),m=Math.max(w(a),w(b));if(m<=SUBMAXW&&m<bm){bm=m;two=a+'\n'+b;}}
+    if(two){best={text:two,sz};break;}
+    if(sz-2<minS){const out=[];let cur='';words.forEach(q=>{const t2=(cur+' '+q).trim();if(w(t2)>SUBMAXW&&cur){out.push(cur);cur=q;}else cur=t2;});if(cur)out.push(cur);best={text:out.join('\n'),sz};}}
+  try{ctx.letterSpacing='0px';}catch(e){}if(TXFIT.size>800)TXFIT.clear();TXFIT.set(key,best);return best;}
+function txAutoUI(x){const w=el('div',{class:'txAuto'});const draw=()=>{w.textContent='';const on=x.auto!==false;
+  w.append(el('div',{class:'seg'},el('button',{text:'📐 Automático',class:on?'on':null,onclick:()=>{delete x.auto;if((x.pos||'abajo')!=='abajo')x.pos='abajo';delete x.dx;delete x.dy;commit();txEditor(x);}}),el('button',{text:'✋ Libre',class:on?null:'on',onclick:()=>{x.auto=false;commit();txEditor(x);}})),
+    el('p',{class:'note',text:on&&txAuto(x)?'Automático: queda centrado abajo, en la zona que no tapan los botones de Instagram o TikTok, partido en máximo dos líneas parejas y del mismo tamaño que los demás subtítulos. Si lo arrastras, se mueve desde ahí.':'Libre: tú decides los saltos de línea, el tamaño y la alineación.'}),
+    el('button',{text:'Acomodar todos los subtítulos así',onclick:async()=>{if(!await confirmBox('Acomodar todos','Todos los textos de abajo quedan en automático: centrados, en la zona segura y del mismo tamaño. Los que pusiste arriba o en medio no se tocan.','Acomodar'))return;let n=0;(S.texts||[]).forEach(q=>{if((q.pos||'abajo')==='abajo'){delete q.auto;delete q.dx;delete q.dy;n++;}});commit();toast(n+' subtítulos acomodados.');txEditor(x);}}));};draw();return w;}
 
 genInitUI();loopUIInit();throwInit();$('mScript').onclick=()=>{try{closeMenu();}catch(e){}openScript();};$('scScript').onclick=openScript;
 /* estilo y sonido */
