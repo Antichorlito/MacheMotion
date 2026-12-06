@@ -444,6 +444,9 @@ body.mob:not(.editing) #edBanner{display:none!important}
 body.mob .txEd{top:auto;left:0;width:auto;height:56vh;border-radius:18px 18px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
 .txStyles{margin:8px 0;padding:8px;border-radius:10px;background:rgba(0,0,0,.05)}.txStyList{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .txSty{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.txSty button{min-height:32px;font-size:12.5px;padding:3px 8px}.txSty .txStyName{flex:1;text-align:left;font-weight:700;font-size:14px}.txSty.def .txStyName{color:var(--red)}
+.acMenu{position:fixed;z-index:1200;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);padding:6px;display:flex;flex-direction:column;min-width:240px}
+.acMenu button{text-align:left;border:0;background:none;box-shadow:none;min-height:38px;padding:6px 10px;border-radius:8px}.acMenu button:hover{background:rgba(0,0,0,.06)}.acMenu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.acWave{width:100%;height:70px;background:#f3ecdc;border-radius:8px;display:block;margin:6px 0}.acImp{margin:10px 0}
 </style>
 </head>
 <body>
@@ -3646,7 +3649,7 @@ function buildFromScript(scs,map,opts){const subs=[],newScenes=[];let Tacc=opts.
     let lastWho=null,n=0;
     s2.items.forEach((it,ii)=>{const sc=newScene('');sc.bg=mkBg();sc.bgMove={on:!!walk,dir:-1,speed:260,fg:walk?'rocas':'nada',dens:.15,fgSeed:si+1};const ls=cloneLayers(base);sc.layers=ls;
       const rootIdMap={};who.forEach(k=>{const idx=base.findIndex(l=>l.id===roots[k]);rootIdMap[k]=ls[idx];});
-      if(it.who){const k=map.alias[speakerKey(it.who)],words=it.text?it.text.split(/\s+/).length:0,pz=(it.notes||[]).some(n=>/pausa|silencio/.test(n))?.9:0;sc.dur=it.react?1.8:+(clamp(1.1+words*.36,1.8,7)+pz).toFixed(1);sc.name=(map.names[k]||it.who)+': '+(it.react?'('+(it.notes[0]||'reacción')+')':it.text.slice(0,40));
+      if(it.who){const k=map.alias[speakerKey(it.who)],words=it.text?it.text.split(/\s+/).length:0,pz=(it.notes||[]).some(n=>/pausa|silencio/.test(n))?.9:0;let li=-1;if(it.text&&opts.lk)li=opts.lk.i++;const ld=li>=0&&opts.lineDur?opts.lineDur[li]:null;sc.dur=it.react?1.8:ld!=null?+(ld+.35+pz).toFixed(2):+(clamp(1.1+words*.36,1.8,7)+pz).toFixed(1);if(li>=0&&opts.voice)opts.voice.push({t0:Tacc+.15,li,who:map.names[k]||it.who});sc.name=(map.names[k]||it.who)+': '+(it.react?'('+(it.notes[0]||'reacción')+')':it.text.slice(0,40));
         who.forEach(k2=>{const r=rootIdMap[k2];if(!r)return;const grp=groupIn(ls,r),h=headOfGrp(grp);if(h){const tk=k2===k&&!it.react;h.face={...FACEDEF(),...(h.face||{}),talk:tk?'tramos':'no',segs:tk?[[.15,+(sc.dur-.25-(pz||0)).toFixed(2)]]:[]};}});
         const wide=!it.react&&(n===0||(n%4===3))||!rootIdMap[k];if(!wide){const r=rootIdMap[k],h=headOfGrp(groupIn(ls,r)),m=world(sc,0,0,false).get(h.id);if(m){sc.cam={...newCam(),zoom:1.6,cx:clamp(m.e,W*.32,W*.68),cy:clamp(m.f+170,H*.3,H*.7)};}}
         if(it.text)subs.push({id:nid(),text:wrapSub(it.text,22),start:+Tacc.toFixed(2),dur:sc.dur,size:72,pos:'abajo',style:'titulo',color:'#ffffff'});lastWho=k;n++;}
@@ -3666,7 +3669,7 @@ function scriptStep2(scs){const M=mergeSpeakers(scs),spk=[...new Set(Object.valu
       const hs=el('select',{'aria-label':'Hora'});GEN_HOURS.forEach(([v,n])=>hs.append(el('option',{value:v,text:n})));hs.value=opts.hour[i];hs.onchange=()=>{opts.hour[i]=hs.value;};
       const wk=el('input',{type:'checkbox'});wk.checked=opts.walk[i];wk.onchange=()=>{opts.walk[i]=wk.checked;};
       b.append(el('div',{class:'box'},el('strong',{text:(i+1)+'. '+s.title}),el('small',{text:' · '+s.items.length+' líneas'}),el('label',{class:'ctl'},el('span',{text:'Fondo'}),sel),el('label',{class:'ctl'},el('span',{text:'Hora'}),hs),el('label',{class:'row'},wk,' Caminan (fondo en movimiento)')));});
-    const rp=el('input',{type:'checkbox'});b.append(el('label',{class:'row'},rp,' Reemplazar el proyecto actual (si no, se agrega al final)'));
+    b.append(voiceImportBox(scs));const rp=el('input',{type:'checkbox'});b.append(el('label',{class:'row'},rp,' Reemplazar el proyecto actual (si no, se agrega al final)'));
     b.append(el('div',{class:'row'},el('button',{class:'primary',text:'Crear escenas',onclick:async()=>{opts.replace=rp.checked;if(opts.replace&&!await confirmBox('Reemplazar proyecto','Se borrarán las escenas, textos y efectos actuales de este proyecto. ¿Seguir?','Reemplazar'))return;
       toast('Armando el episodio…');setTimeout(()=>{try{const map={alias:M.alias,chars,names};const r=buildFromScript(scs,map,opts);if(opts.replace){S.scenes=r.newScenes;S.texts=r.subs;S.fx=[];S.cur=0;}else{S.scenes.push(...r.newScenes);S.texts.push(...r.subs);S.cur=S.scenes.length-r.newScenes.length;}
         clearSel();t=0;commit();closeSheet&&closeSheet();toast(`Listo: ${r.newScenes.length} tomas. Graba las voces con "● Grabar voz" y pon cada audio en su "Habla: con audio". Las acciones (✱) quedaron como tomas marcadas para animarlas.`);}catch(e){console.error(e);toast('Algo falló al armar el guion: '+e.message);}},40);}}),el('button',{text:'Atrás',onclick:openScript})));});}
@@ -4722,7 +4725,7 @@ buildFromScript=function(scs,map,opts){const hasShots=scs.some(s=>s.items.some(i
         const L=g2Obj(p);if(!L)return;if(!cast.length){L.x=540;L.y=1300;L.py=.5;L.sc=({det:1.9,pp2:2.1,pp:1.7,medio:1.4}[tk.shot.size]||1)*({tumbaabierta:1,lamparamagica:1,muneca:1.2,pala:.8}[p]||1.2);L.anim={type:'respirar',amt:.4,spd:.5,ph:0};}
         else{L.x=cast.length===1?(pos[0]>540?300:780):540;L.y=1760;L.sc=.55;}if(/tirad|en el (suelo|piso|pasto)|acostad|caid/.test(nrm(tk.shot.text))&&!['lamparamagica','lampara','tumbaabierta','lapida'].includes(p)){L.rot=78;L.py=.5;L.y+=cast.length?-60:200;}sc.layers.push(L);focus=focus||L;});
       /* duración, diálogos, bocas y subtítulos */
-      let tt=0;const segs={};tk.seq.forEach(x=>{if(x.pause){tt+=x.pause;return;}if(!x.line)return;const it=x.line,words=it.text?it.text.split(/\s+/).length:0;let d=it.react?1.4:clamp(1.0+words*.34,1.4,7)+(it.pz||0);if(tk.overlap||it.together&&(it.whos||[]).length<2)d*=.85;d=+d.toFixed(2);
+      let tt=0;const segs={};tk.seq.forEach(x=>{if(x.pause){tt+=x.pause;return;}if(!x.line)return;const it=x.line,words=it.text?it.text.split(/\s+/).length:0;let d=it.react?1.4:clamp(1.0+words*.34,1.4,7)+(it.pz||0);if(tk.overlap||it.together&&(it.whos||[]).length<2)d*=.85;d=+d.toFixed(2);if(it.text&&opts.lk){const li=opts.lk.i++,ld=opts.lineDur?opts.lineDur[li]:null;if(ld!=null)d=+(ld+.25+(it.pz||0)).toFixed(2);if(opts.voice)opts.voice.push({t0:Tacc+tt+.06,li,who:map.names[x.sk[0]]||it.who});}
         if(!it.off&&!it.thought)x.sk.forEach(k=>{if(heads[k]){(segs[k]=segs[k]||[]).push([+(tt+.12).toFixed(2),+(tt+d-.2-(it.pz||0)).toFixed(2)]);}});
         if(it.text){let lane=0,st=Tacc+tt;if(tk.overlap){lane=alane;alane=alane?0:1;if(ti>0&&takes[ti-1].overlap)st=Math.max(prevEnd-.35,Tacc+tt-.35);}
           const sub={id:nid(),text:wrapSub(it.thought?'('+it.text+')':it.text,22),start:+Math.max(0,st).toFixed(2),dur:+(d+(lane?.35:0)).toFixed(2),size:72,pos:'abajo',style:'titulo',color:it.thought?'#bcd4ff':it.off?'#f2e6c8':'#ffffff'};if(lane)sub.lane=lane;subs.push(sub);prevEnd=sub.start+sub.dur;}
@@ -5099,6 +5102,59 @@ function txStylesUI(x,refresh){const box=el('div',{class:'txStyles'});const draw
         el('button',{text:'Aplicar a todos',title:'Aplica este formato a todos los textos del video',onclick:async()=>{const n=(S.texts||[]).length;if(!await confirmBox('Aplicar a todos',`¿Aplicar "${st.name}" a los ${n} textos del video? Se conserva lo que dicen, cuándo salen y dónde los moviste.`,'Aplicar a todos'))return;(S.texts||[]).forEach(t2=>{const keep={text:t2.text,start:t2.start,dur:t2.dur,lane:t2.lane,dx:t2.dx,dy:t2.dy,id:t2.id};txApply(t2,st.props);Object.keys(keep).forEach(k=>{if(keep[k]!=null)t2[k]=keep[k];});});commit();refresh();toast('Formato aplicado a '+n+' textos.');}}),
         el('button',{text:'×','aria-label':'Borrar formato '+st.name,onclick:async()=>{if(!await confirmBox('Borrar formato','¿Borrar "'+st.name+'"? Los textos que ya lo usan no cambian.','Borrar'))return;txSaveStyles(txLoadStyles().filter(q=>q.id!==st.id));if(isDef)txSetDef(null);draw();}}));g.append(row);});box.append(g);};
   draw();return box;}
+
+/* ================= AUDIO: cortar aquí, dividir por silencios y acomodar voces con el guion ================= */
+function acSplitAt(c,T){const f=findClip(c.id);if(!f)return null;const rel=T-c.start;if(rel<=.05||rel>=c.dur-.05){toast('Elige un punto dentro del clip.');return null;}
+  const c2=JSON.parse(JSON.stringify(c));c2.id=nid();c2.start=+T.toFixed(3);c2.dur=+(c.dur-rel).toFixed(3);c2.offset=+((c.offset||0)+rel*vRate(c)).toFixed(4);c2.fin=0;c.dur=+rel.toFixed(3);c.fout=0;c2.name=(c.name||'Audio').replace(/ \(\d+\)$/,'')+' (2)';
+  f.tr.clips.splice(f.tr.clips.indexOf(c)+1,0,c2);return c2;}
+/* detectar diálogos por silencios */
+function acSegments(buf,from,to,o={}){const sr=buf.sampleRate,ch=buf.numberOfChannels,win=Math.round(sr*.02),a=Math.floor(from*sr),b=Math.min(buf.length,Math.floor(to*sr)),n=Math.floor((b-a)/win);if(n<2)return[];
+  const data=[];for(let k=0;k<ch;k++)data.push(buf.getChannelData(k));const rms=new Float32Array(n);let mx=0;for(let i=0;i<n;i++){let s=0;const s0=a+i*win;for(let j=0;j<win;j+=2){let v=0;for(let k=0;k<ch;k++)v+=data[k][s0+j];v/=ch;s+=v*v;}rms[i]=Math.sqrt(s/(win/2));if(rms[i]>mx)mx=rms[i];}
+  const sorted=Array.from(rms).sort((x,y)=>x-y),floor=sorted[Math.floor(n*.1)]||0,thr=Math.max(floor*2.5,mx*Math.pow(10,(o.sens??-30)/20));
+  const minSil=Math.round((o.minSil??.4)/.02),segs=[];let st=-1,quiet=0;
+  for(let i=0;i<n;i++){const loud=rms[i]>thr;if(loud){if(st<0)st=i;quiet=0;}else if(st>=0){quiet++;if(quiet>=minSil){segs.push([st,i-quiet+1]);st=-1;quiet=0;}}}if(st>=0)segs.push([st,n-quiet]);
+  const pad=.08;return segs.map(([s,e])=>({start:Math.max(from,from+s*.02-pad),end:Math.min(to,from+e*.02+pad)})).filter(s=>s.end-s.start>=(o.minLen??.25)).map(s=>({start:+s.start.toFixed(3),dur:+(s.end-s.start).toFixed(3)}));}
+function acSplitSilences(c){const buf=AUD[c.src];if(!buf){toast('No encuentro el sonido de este clip.');return;}const vr=vRate(c),from=c.offset||0,to=from+c.dur*vr;let o={sens:-30,minSil:.4},segs=[];
+  openSheet('Dividir por silencios',b=>{const info=el('p',{class:'big'}),bar=el('canvas',{width:600,height:70,class:'acWave'});
+    const draw=()=>{segs=acSegments(buf,from,to,o);info.textContent=segs.length?`Encontré ${segs.length} diálogo${segs.length>1?'s':''}.`:'No encontré pausas con estos ajustes.';const g=bar.getContext('2d'),W2=bar.width,H2=bar.height,d=buf.getChannelData(0),sr=buf.sampleRate;g.clearRect(0,0,W2,H2);
+      segs.forEach((s,i)=>{g.fillStyle=i%2?'rgba(196,40,28,.18)':'rgba(176,138,62,.25)';g.fillRect((s.start-from)/(to-from)*W2,0,s.dur/(to-from)*W2,H2);});g.fillStyle='#4a3a2a';for(let x=0;x<W2;x++){const s0=Math.floor((from+(to-from)*x/W2)*sr),s1=Math.floor((from+(to-from)*(x+1)/W2)*sr);let m=0;for(let i=s0;i<s1;i+=16)m=Math.max(m,Math.abs(d[i]||0));const h=Math.max(1,m*H2);g.fillRect(x,(H2-h)/2,1,h);}};
+    b.append(el('p',{class:'note',text:'Corta este audio en un clip por cada diálogo usando las pausas. Cada pedazo se queda en su mismo tiempo.'}),bar,info,
+      rangeIn('Pausa mínima para cortar',o.minSil,.15,1.5,.05,v=>v.toFixed(2)+' s',v=>{o.minSil=v;draw();}),
+      rangeIn('Sensibilidad (sube si corta de más, baja si no corta)',-o.sens,15,50,1,v=>v+'',v=>{o.sens=-v;draw();}),
+      el('div',{class:'row'},el('button',{class:'primary',text:'Dividir',onclick:()=>{if(!segs.length)return;const f=findClip(c.id);if(!f)return;const i0=f.tr.clips.indexOf(c),base=(c.name||'Diálogo').replace(/ \(\d+\)$/,''),nc=segs.map((s,k)=>({...JSON.parse(JSON.stringify(c)),id:nid(),offset:s.start,dur:+(s.dur/vr).toFixed(3),start:+(c.start+(s.start-from)/vr).toFixed(3),fin:0,fout:0,name:base+' '+(k+1)}));
+        f.tr.clips.splice(i0,1,...nc);TLSEL={kind:'audio',id:nc[0].id};closeSheet();commit();toast(nc.length+' clips listos. Si alguno quedó mal, clic derecho → Cortar aquí, o "Acomodar en los subtítulos".');}})));draw();});}
+/* acomodar clips en los subtítulos del guion (proyecto ya armado) */
+function acAlignSubs(c){const f=findClip(c.id);if(!f)return;const clips=f.tr.clips.filter(x=>x.start>=c.start-.01).sort((a,b)=>a.start-b.start),subs=(S.texts||[]).filter(x=>x.dlg).sort((a,b)=>a.start-b.start);
+  if(!subs.length){toast('No hay subtítulos del guion. Usa esta opción después de importar un guion, o importa el guion con el audio.');return;}const n=Math.min(clips.length,subs.length);
+  confirmBox('Acomodar en los subtítulos',`Pongo los ${n} clips (desde este) al inicio de los ${subs.length} subtítulos del guion, en orden. ${clips.length!==subs.length?'Ojo: hay '+clips.length+' clips y '+subs.length+' subtítulos; revisa que coincidan.':''} Si un audio dura más que su subtítulo, alargo el subtítulo.`,'Acomodar').then(ok=>{if(!ok)return;
+    for(let i=0;i<n;i++){clips[i].start=+subs[i].start.toFixed(3);const real=clips[i].dur;if(real>subs[i].dur)subs[i].dur=+real.toFixed(2);}commit();toast(n+' clips acomodados.');});}
+/* menú de clic derecho en los clips de audio */
+function acMenu(e,c){e.preventDefault();e.stopPropagation();document.querySelectorAll('.acMenu').forEach(m=>m.remove());const rect=e.currentTarget.getBoundingClientRect(),T=c.start+clamp((e.clientX-rect.left)/rect.width,0,1)*c.dur,tl=tlT();
+  const m=el('div',{class:'acMenu',role:'menu'});const it=(txt,fn,dis)=>m.append(el('button',{role:'menuitem',text:txt,disabled:!!dis,onclick:()=>{m.remove();fn();}}));
+  it('✂️ Cortar aquí ('+T.toFixed(2)+' s)',()=>{const c2=acSplitAt(c,T);if(c2){TLSEL={kind:'audio',id:c2.id};commit();toast('Clip cortado.');}});
+  if(tl>c.start+.05&&tl<c.start+c.dur-.05)it('✂️ Cortar en la línea de tiempo ('+tl.toFixed(2)+' s)',()=>{const c2=acSplitAt(c,tl);if(c2){TLSEL={kind:'audio',id:c2.id};commit();toast('Clip cortado.');}});
+  it('🔪 Dividir por silencios…',()=>acSplitSilences(c));it('🎬 Acomodar en los subtítulos del guion',()=>acAlignSubs(c));
+  m.append(el('hr'));it('Duplicar',()=>{TLSEL={kind:'audio',id:c.id};tlDup();});it('🗑 Borrar',()=>{TLSEL={kind:'audio',id:c.id};tlDelete();});
+  document.body.append(m);const mw=m.offsetWidth,mh=m.offsetHeight;m.style.left=Math.min(e.clientX,innerWidth-mw-8)+'px';m.style.top=Math.min(e.clientY,innerHeight-mh-8)+'px';
+  setTimeout(()=>{const off=ev=>{if(!m.contains(ev.target)){m.remove();removeEventListener('pointerdown',off,true);}};addEventListener('pointerdown',off,true);},0);}
+bindClip=(o=>function(ce,ref){o.apply(this,arguments);if(ref.kind!=='audio')return;const get=()=>{const f=findClip(ref.id);return f&&f.c;};
+  ce.addEventListener('contextmenu',e=>{const c=get();if(c)acMenu(e,c);});let lt=null,sx=0,sy=0;ce.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;sx=e.clientX;sy=e.clientY;clearTimeout(lt);lt=setTimeout(()=>{const c=get();if(c)acMenu({preventDefault(){},stopPropagation(){},currentTarget:ce,clientX:sx,clientY:sy},c);},600);});
+  ['pointerup','pointercancel'].forEach(k=>ce.addEventListener(k,()=>clearTimeout(lt)));ce.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)>10)clearTimeout(lt);});})(bindClip);
+/* ---------- importar guion con el audio de las voces ---------- */
+let VIMP=null;
+function voiceImportBox(scs){const nl=scs.reduce((s,x)=>s+x.items.filter(it=>it.who&&it.text).length,0);const box=el('div',{class:'box acImp'});let o={sens:-30,minSil:.4};VIMP=null;
+  const inp=el('input',{type:'file',accept:'audio/*',hidden:true}),info=el('p',{class:'note'}),ctr=el('div');
+  const upd=()=>{if(!VIMP){info.textContent=`Si ya grabaste las voces en un solo audio (en el orden del guion), súbelo: lo corto en los ${nl} diálogos, los pongo en su toma y cada toma dura lo que dura su voz.`;ctr.textContent='';return;}
+    VIMP.segs=acSegments(VIMP.buf,0,VIMP.buf.duration,o);const k=VIMP.segs.length;info.textContent=`Audio "${VIMP.name}": encontré ${k} diálogo${k!==1?'s':''} y el guion tiene ${nl}. `+(k===nl?'✅ Coinciden.':k>nl?'Hay más pedazos: sube la pausa mínima.':'Faltan pedazos: baja la pausa mínima o sube la sensibilidad.');};
+  inp.onchange=async()=>{const f=inp.files[0];inp.value='';if(!f)return;try{const ac=getAC()||new (window.AudioContext||window.webkitAudioContext)();const buf=await ac.decodeAudioData(await f.arrayBuffer());VIMP={file:f,buf,name:f.name.replace(/\.[^.]+$/,'').slice(0,40)};
+      ctr.textContent='';ctr.append(rangeIn('Pausa mínima entre diálogos',o.minSil,.15,1.5,.05,v=>v.toFixed(2)+' s',v=>{o.minSil=v;upd();}),rangeIn('Sensibilidad',-o.sens,15,50,1,v=>v+'',v=>{o.sens=-v;upd();}),el('button',{text:'Quitar audio',onclick:()=>{VIMP=null;upd();}}));upd();}catch(e){toast('No pude leer ese audio. Prueba MP3, M4A o WAV.');}};
+  box.append(el('strong',{text:'🎙 Voces grabadas (opcional)'}),info,el('button',{text:'Subir audio de las voces',onclick:()=>inp.click()}),inp,ctr);upd();return box;}
+buildFromScript=(o=>function(scs,map,opts){if(opts){opts.lk={i:0};opts.voice=[];if(VIMP&&VIMP.segs&&VIMP.segs.length)opts.lineDur=VIMP.segs.map(s=>s.dur);else delete opts.lineDur;}
+  const r=o.apply(this,arguments);if(r&&r.subs)r.subs.forEach(x=>{x.dlg=1;});
+  if(VIMP&&VIMP.segs&&VIMP.segs.length&&opts&&opts.voice.length){const V=VIMP;VIMP=null;(async()=>{try{const id=nid();await registerSound(id,V.file);AUDB[id]=V.file;S.sounds.push({id,name:V.name});if(IDB.db)try{await idb('img','readwrite',s2=>s2.put(V.file,'a:'+id));}catch(e){}
+      let tr=S.tracks.find(t2=>/^voces?\b/i.test(t2.name));if(!tr){tr={id:nid(),name:'Voces',vol:1,mute:false,solo:false,clips:[]};S.tracks.push(tr);}const n=Math.min(V.segs.length,opts.voice.length);
+      for(let i=0;i<n;i++){const v=opts.voice[i],s=V.segs[v.li]||V.segs[i];if(!s)continue;tr.clips.push({id:nid(),src:id,name:(v.who||'Diálogo')+' '+(i+1),start:+v.t0.toFixed(3),offset:s.start,dur:s.dur,vol:1,fin:0,fout:0});}commit();toast(n+' voces acomodadas en la pista "Voces".');}catch(e){console.error(e);toast('No pude acomodar las voces.');}})();}
+  return r;})(buildFromScript);
 
 genInitUI();loopUIInit();throwInit();$('mScript').onclick=()=>{try{closeMenu();}catch(e){}openScript();};$('scScript').onclick=openScript;
 /* estilo y sonido */
