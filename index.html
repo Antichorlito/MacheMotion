@@ -5329,6 +5329,55 @@ renderTL=(o=>function(){const r=o.apply(this,arguments);try{grpClean();document.
   if(bar){bar.textContent='';bar.hidden=!TLGRP;if(TLGRP)bar.append(el('span',{text:`⏩ ${TLGRP.items.length} clips marcados desde ${TLGRP.t0.toFixed(1)} s — arrastra cualquiera para moverlos juntos`}),el('b',{class:'grpD'}),el('button',{text:'Listo',onclick:grpClear}));}}catch(e){console.error(e);}return r;})(renderTL);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&TLGRP&&$('sheet').hidden){grpClear();}});
 
+
+/* ================= TRADUCIR SUBTÍTULOS ================= */
+const LANGS={es:'Español',en:'English',pt:'Português',fr:'Français',it:'Italiano',de:'Deutsch'};
+const LFLAG={es:'ES',en:'EN',pt:'PT',fr:'FR',it:'IT',de:'DE'};
+function curLang(){return S.lang||'es';}
+function baseLang(){return S.baseLang||'es';}
+function trTexts(){return(S.texts||[]).filter(x=>(x.text||'').trim());}
+function flat(t){return String(t||'').replace(/\s*\n\s*/g,' ').trim();}
+function rewrapLike(orig,txt){if(!/\n/.test(orig||''))return txt;const n=Math.max(16,...String(orig).split('\n').map(l=>l.length));return wrapSub(txt,n);}
+/* guarda el texto que se ve ahora en el idioma actual */
+function trStash(x){const L=curLang(),B=baseLang();x.i18n=x.i18n||{};if(L===B){x.i18n[B]=x.text;return;}if(x.i18n[L]!=null||(x.i18n[B]!=null&&x.text!==x.i18n[B]))x.i18n[L]=x.text;}
+function setLang(L){if(L===curLang())return;const miss=[];(S.texts||[]).forEach(trStash);
+  (S.texts||[]).forEach(x=>{const v=x.i18n&&x.i18n[L];if(v!=null)x.text=v;else if((x.text||'').trim())miss.push(x);});
+  S.lang=L;commit();updLangBtn();toast(miss.length?`Video en ${LANGS[L]}. ${miss.length} texto${miss.length!==1?'s':''} todavía sin traducir (se ven en el idioma anterior).`:`Video en ${LANGS[L]}.`,3500);}
+function trApply(x,L,txt){x.i18n=x.i18n||{};if(x.i18n[baseLang()]==null)x.i18n[baseLang()]=x.text;const src=x.i18n[baseLang()];x.i18n[L]=rewrapLike(src,txt.trim());if(curLang()===L)x.text=x.i18n[L];}
+function srcOf(x){return x.i18n&&x.i18n[baseLang()]!=null?x.i18n[baseLang()]:x.text;}
+function updLangBtn(){const b=$('tlLang');if(b)b.textContent='🌐 Idioma: '+(LFLAG[curLang()]||curLang().toUpperCase());}
+/* traducción automática con el traductor de Chrome */
+async function trAuto(L,info,go){const list=trTexts();if(!list.length){toast('No hay subtítulos que traducir.');return;}
+  if(!('Translator' in self)){info.textContent='Tu navegador no tiene el traductor integrado (funciona en Chrome o Edge de computadora, actualizados). Usa la opción "Con Claude" de abajo.';return;}
+  const opt={sourceLanguage:baseLang(),targetLanguage:L};let tr;go.disabled=true;
+  try{const av=await Translator.availability(opt);if(av==='unavailable'){info.textContent='Chrome no puede traducir de '+LANGS[baseLang()]+' a '+LANGS[L]+' en esta computadora. Usa la opción "Con Claude".';go.disabled=false;return;}
+    info.textContent=av==='available'?'Traduciendo…':'Descargando el idioma (solo la primera vez)…';
+    tr=await Translator.create({...opt,monitor(m){m.addEventListener('downloadprogress',e=>{info.textContent='Descargando el idioma… '+Math.round((e.loaded||0)*100)+'%';});}});
+    const cache={};let i=0;for(const x of list){const s=flat(srcOf(x));if(!(s in cache))cache[s]=await tr.translate(s);trApply(x,L,cache[s]);i++;info.textContent=`Traduciendo… ${i} de ${list.length}`;}
+    commit();info.textContent=`Listo: ${list.length} textos traducidos.`;if(curLang()!==L)setLang(L);else toast('Traducción lista.');}
+  catch(e){console.error(e);info.textContent='No se pudo traducir: '+(e&&e.message||e)+'. Usa la opción "Con Claude".';}
+  finally{go.disabled=false;try{tr&&tr.destroy&&tr.destroy();}catch(e){}}}
+/* lista numerada para traducir fuera (con Claude) */
+function trListText(L){const list=trTexts().slice().sort((a,b)=>a.start-b.start);return{list,txt:`Traduce estos subtítulos de un reel animado del ${LANGS[baseLang()].toLowerCase()} al ${({en:'inglés',pt:'portugués',fr:'francés',it:'italiano',de:'alemán',es:'español'})[L]||L}. Respeta el tono, los chistes y la forma de hablar de cada personaje. Contesta solo con la lista, con los mismos números, una línea por subtítulo:\n\n`+list.map((x,i)=>`${i+1}. ${flat(srcOf(x))}`).join('\n')};}
+function trPaste(L,raw,list){const got={};String(raw||'').split(/\r?\n/).forEach(l=>{const m=l.match(/^\s*(\d+)\s*[.)\-:]\s*(.+)$/);if(m)got[+m[1]]=m[2];});let n=0;
+  list.forEach((x,i)=>{const v=got[i+1];if(v&&v.trim()){trApply(x,L,v.replace(/^["“]|["”]$/g,''));n++;}});return n;}
+function openTranslate(){let L=curLang()!==baseLang()?curLang():'en';
+  openSheet('🌐 Traducir subtítulos',b=>{const draw=()=>{b.textContent='';
+    const segL=el('div',{class:'seg',role:'group','aria-label':'Idioma del video'});Object.keys(LANGS).forEach(k=>{const has=k===baseLang()||trTexts().some(x=>x.i18n&&x.i18n[k]!=null);if(!has&&k!==curLang())return;segL.append(el('button',{text:LANGS[k],'aria-pressed':String(curLang()===k),onclick:()=>{setLang(k);draw();}}));});
+    b.append(el('p',{class:'note',text:'Cada subtítulo guarda sus dos idiomas. Cambia el idioma del video aquí y exporta una versión de cada uno. Los tiempos y estilos no cambian.'}),el('h3',{text:'Idioma del video'}),segL);
+    const sel=el('select',{'aria-label':'Traducir a'});Object.keys(LANGS).filter(k=>k!==baseLang()).forEach(k=>sel.append(el('option',{value:k,text:LANGS[k],selected:k===L})));sel.onchange=()=>{L=sel.value;draw();};
+    const n=trTexts().length,done=trTexts().filter(x=>x.i18n&&x.i18n[L]!=null).length;
+    b.append(el('h3',{text:'Traducir a'}),sel,el('p',{class:'note',text:`${n} textos en el video · ${done} ya traducidos a ${LANGS[L]}.`}));
+    const info=el('p',{class:'note'});const go=el('button',{class:'primary',text:'⚡ Traducir automático'});go.onclick=()=>trAuto(L,info,go);
+    b.append(el('div',{class:'box'},el('b',{text:'1. Automático'}),el('p',{class:'note',text:'Un toque, gratis, con el traductor que trae Chrome o Edge (en computadora). Queda tipo Google Translate.'}),go,info));
+    const {list,txt}=trListText(L);const ta=el('textarea',{rows:6,'aria-label':'Pega aquí la traducción',placeholder:'Pega aquí la respuesta de Claude (1. …, 2. …)'});
+    const cp=el('button',{text:'📋 Copiar subtítulos',onclick:async()=>{try{await navigator.clipboard.writeText(txt);toast('Copiado. Pégalo en el chat con Claude.');}catch(e){const t2=el('textarea',{rows:6});t2.value=txt;cp.after(t2);t2.select();toast('Selecciona y copia el texto.');}}});
+    const ap=el('button',{class:'primary',text:'Aplicar traducción',onclick:()=>{const k=trPaste(L,ta.value,list);if(!k){toast('No encontré líneas numeradas (1. …, 2. …).');return;}commit();if(curLang()!==L)setLang(L);toast(`${k} de ${list.length} subtítulos traducidos.`,3500);draw();}});
+    b.append(el('div',{class:'box'},el('b',{text:'2. Con Claude (queda más natural)'}),el('p',{class:'note',text:'Copia los subtítulos, pégalos en el chat conmigo, y pega aquí mi respuesta.'}),cp,ta,ap));
+    if(trTexts().some(x=>x.i18n&&x.i18n[L]!=null))b.append(el('button',{text:'🗑 Borrar la traducción a '+LANGS[L],onclick:async()=>{if(!await confirmBox('Borrar traducción','¿Borrar todos los subtítulos en '+LANGS[L]+'? El '+LANGS[baseLang()]+' no se toca.','Borrar'))return;if(curLang()===L)setLang(baseLang());(S.texts||[]).forEach(x=>{if(x.i18n)delete x.i18n[L];});commit();openTranslate();}}));};draw();});}
+{const ref=$('tlText');if(ref){const bt=el('button',{id:'tlLang',onclick:openTranslate});ref.after(bt);updLangBtn();}}
+refresh=(o=>function(){const r=o.apply(this,arguments);try{updLangBtn();}catch(e){}return r;})(refresh);
+
 genInitUI();loopUIInit();throwInit();$('mScript').onclick=()=>{try{closeMenu();}catch(e){}openScript();};$('scScript').onclick=openScript;
 /* estilo y sonido */
 function syncStyle(){document.querySelectorAll('#fpsSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.f===S.fps));document.querySelectorAll('#trSeg button').forEach(b=>b.classList.toggle('on',b.dataset.tr===S.trans));
