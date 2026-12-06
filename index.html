@@ -849,7 +849,7 @@ let uidN=1;const nid=()=>'i'+Date.now().toString(36)+(uidN++).toString(36)+Math.
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c;};
 const hash=(a,b)=>{let h=(Math.imul(a|0,374761393)+Math.imul(b|0,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const toast=(m)=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2600);};
+const toast=(m,ms)=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),ms||Math.max(2600,String(m).length*55));};
 
 /* ---------- estado ---------- */
 const newCam=()=>({zoom:1,cx:W/2,cy:H/2,tilt:0,move:'fija',amt:1,par:0.7,mirror:false});
@@ -3003,7 +3003,7 @@ function tlSplit(){const Tp=tlT();const s2=TLSEL;
   S.scenes.splice(p.si+1,0,nsc);TLSEL={kind:'scene',id:nsc.id};commit();toast('Escena cortada en dos. Ahora puedes cambiar el ángulo o el fondo de la segunda parte.');}
 async function addAudioFiles(files,trackId){let at=tlT(),n=0;const tr=S.tracks.find(x=>x.id===trackId)||S.tracks[0];if(at>=total()-.3||(!tr.clips.length&&/m[uú]sica/i.test(tr.name)))at=0;if(tr.mute)tr.mute=false;at=+at.toFixed(2);const at0=at;
   for(const f of files){try{const id=nid();const buf=await registerSound(id,f);AUDB[id]=f;S.sounds.push({id,name:f.name.replace(/\.[^.]+$/,'').slice(0,60)});if(IDB.db)try{await idb('img','readwrite',s2=>s2.put(f,'a:'+id));}catch(e){}
-    const c={id:nid(),src:id,name:f.name.replace(/\.[^.]+$/,'').slice(0,40),start:at,offset:0,dur:buf.duration,vol:1,fin:0,fout:0};tr.clips.push(c);TLSEL={kind:'audio',id:c.id};at+=buf.duration;n++;}catch(e){toast('No pude leer '+f.name+'. Prueba MP3, M4A o WAV.');}}
+    const c={id:nid(),src:id,name:f.name.replace(/\.[^.]+$/,'').slice(0,40),start:at,offset:0,dur:buf.duration,vol:1,fin:0,fout:0};tr.clips.push(c);TLSEL={kind:'audio',id:c.id};at+=buf.duration;n++;}catch(e){console.error(e,e&&e.detail);toast('No pude leer '+f.name+': '+((e&&e.message)||'error desconocido')+'.',6000);}}
   if(n){commit();toast((n===1?'Audio agregado en "'+tr.name+'"':n+' audios agregados')+(at0>0?', empieza en '+at0.toFixed(1)+' s.':', desde el inicio del reel.'));}}
 function wavBlob(buf){const ch=buf.getChannelData(0),sr=buf.sampleRate,n=ch.length,ab=new ArrayBuffer(44+n*2),dv=new DataView(ab);const ws=(o,s2)=>{for(let i=0;i<s2.length;i++)dv.setUint8(o+i,s2.charCodeAt(i));};
   ws(0,'RIFF');dv.setUint32(4,36+n*2,true);ws(8,'WAVE');ws(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);ws(36,'data');dv.setUint32(40,n*2,true);
@@ -5155,6 +5155,26 @@ buildFromScript=(o=>function(scs,map,opts){if(opts){opts.lk={i:0};opts.voice=[];
       let tr=S.tracks.find(t2=>/^voces?\b/i.test(t2.name));if(!tr){tr={id:nid(),name:'Voces',vol:1,mute:false,solo:false,clips:[]};S.tracks.push(tr);}const n=Math.min(V.segs.length,opts.voice.length);
       for(let i=0;i<n;i++){const v=opts.voice[i],s=V.segs[v.li]||V.segs[i];if(!s)continue;tr.clips.push({id:nid(),src:id,name:(v.who||'Diálogo')+' '+(i+1),start:+v.t0.toFixed(3),offset:s.start,dur:s.dur,vol:1,fin:0,fout:0});}commit();toast(n+' voces acomodadas en la pista "Voces".');}catch(e){console.error(e);toast('No pude acomodar las voces.');}})();}
   return r;})(buildFromScript);
+
+/* ================= LECTURA DE AUDIO A PRUEBA DE FALLAS ================= */
+function sniffAudio(u){const s=String.fromCharCode(...u.slice(0,12));if(s.startsWith('ID3')||(u[0]===0xFF&&(u[1]&0xE0)===0xE0))return'mp3';if(s.startsWith('RIFF'))return'wav';if(s.startsWith('OggS'))return'ogg';if(s.startsWith('fLaC'))return'flac';if(s.slice(4,8)==='ftyp')return'm4a';if(u[0]===0x1A&&u[1]===0x45)return'webm';
+  const t=s.trim().slice(0,5).toLowerCase();if(t.startsWith('<')||t.startsWith('{'))return'texto';return'desconocido';}
+function mp3Start(u){let i=0;if(u[0]===0x49&&u[1]===0x44&&u[2]===0x33){const sz=(u[6]&127)<<21|(u[7]&127)<<14|(u[8]&127)<<7|(u[9]&127);i=10+sz+((u[5]&0x10)?10:0);}
+  for(;i<u.length-4;i++){if(u[i]===0xFF&&(u[i+1]&0xE0)===0xE0&&((u[i+1]>>1)&3)===1&&(u[i+2]>>4)!==15&&(u[i+2]>>4)!==0&&((u[i+2]>>2)&3)!==3)return i;}return-1;}
+const MP3BR={1:[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320],2:[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160]},MP3SR={3:[44100,48000,32000],2:[22050,24000,16000],0:[11025,12000,8000]};
+async function mp3ViaWebCodecs(u){if(!('AudioDecoder' in window))throw new Error('sin WebCodecs');let i=mp3Start(u);if(i<0)throw new Error('no hay cuadros MP3');const frames=[];let sr=0,chn=0;
+  while(i<u.length-4){if(u[i]!==0xFF||(u[i+1]&0xE0)!==0xE0){i++;continue;}const ver=(u[i+1]>>3)&3,br=(MP3BR[ver===3?1:2]||[])[u[i+2]>>4],srate=(MP3SR[ver]||[])[(u[i+2]>>2)&3],pad=(u[i+2]>>1)&1;if(!br||!srate){i++;continue;}
+    const len=Math.floor((ver===3?144:72)*br*1000/srate)+pad;if(len<4)break;if(!sr){sr=srate;chn=((u[i+3]>>6)===3)?1:2;}frames.push(u.subarray(i,Math.min(u.length,i+len)));i+=len;}
+  if(!frames.length)throw new Error('sin cuadros');const out=[];let err=null;const dec=new AudioDecoder({output:a=>{const n=a.numberOfFrames,c=a.numberOfChannels,ch=[];for(let k=0;k<c;k++){const f=new Float32Array(n);a.copyTo(f,{planeIndex:k,format:'f32-planar'});ch.push(f);}out.push(ch);a.close();},error:e=>err=e});
+  dec.configure({codec:'mp3',sampleRate:sr,numberOfChannels:chn});const spf=1152*(sr<32000?.5:1);frames.forEach((f,k)=>dec.decode(new EncodedAudioChunk({type:'key',timestamp:Math.round(k*spf*1e6/sr),data:f})));await dec.flush();dec.close();if(err)throw err;
+  const total=out.reduce((s,c)=>s+c[0].length,0),ac=getAC()||new(window.AudioContext||window.webkitAudioContext)(),c2=out[0].length,buf=ac.createBuffer(c2,total,sr);for(let k=0;k<c2;k++){const d=buf.getChannelData(k);let o=0;out.forEach(ch=>{d.set(ch[Math.min(k,ch.length-1)],o);o+=ch[0].length;});}return buf;}
+decodeBlob=async function(blob){const ab0=await blob.arrayBuffer(),u=new Uint8Array(ab0),kind=sniffAudio(u),errs=[];
+  const tryDec=async(ac,data)=>await new Promise((res,rej)=>{try{const p=ac.decodeAudioData(data,res,rej);if(p&&p.then)p.then(res,rej);}catch(e){rej(e);}});
+  const attempts=[()=>tryDec(getAC()||new(window.AudioContext||window.webkitAudioContext)(),ab0.slice(0)),()=>tryDec(new OfflineAudioContext(1,1,44100),ab0.slice(0))];
+  if(kind==='mp3'){const st=mp3Start(u);if(st>0)attempts.push(()=>tryDec(getAC(),ab0.slice(st)));attempts.push(()=>mp3ViaWebCodecs(u));}
+  for(const f of attempts){try{const b=await f();if(b&&b.length)return b;}catch(e){errs.push((e&&(e.message||e.name))||String(e));}}
+  const why=kind==='texto'?'el archivo no es audio (parece una página o un error de descarga; vuelve a descargarlo)':kind==='desconocido'?'no reconozco el formato':'el navegador no pudo decodificar este '+kind.toUpperCase();
+  const er=new Error(why);er.detail=errs.join(' | ');er.kind=kind;throw er;};
 
 genInitUI();loopUIInit();throwInit();$('mScript').onclick=()=>{try{closeMenu();}catch(e){}openScript();};$('scScript').onclick=openScript;
 /* estilo y sonido */
