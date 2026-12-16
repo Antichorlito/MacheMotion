@@ -457,6 +457,14 @@ body.mob .txEd{top:auto;left:0;width:auto;height:56vh;border-radius:18px 18px 0 
 #tlGrpBar[hidden]{display:none}#tlGrpBar span{flex:1;min-width:180px}#tlGrpBar .grpD{font-variant-numeric:tabular-nums}#tlGrpBar button{min-height:32px;padding:4px 14px}
 .grpList label.dim{opacity:.55}.grpList small{opacity:.7}
 .txAuto{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+
+.styleBtn{display:flex;align-items:center;gap:6px;width:100%;justify-content:center;margin:0 0 8px;font-weight:650;border:1px solid var(--line);background:var(--card,#fff);min-height:40px}
+.stGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:8px 0 12px}
+.stCard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;border:2px solid var(--line);border-radius:12px;background:var(--card,#fff);min-height:auto}
+.stCard.pick{border-color:var(--red);box-shadow:0 0 0 2px rgba(192,57,43,.25)}.stCard.soon{opacity:.78}.stCard small{font-size:11px;color:var(--mut)}
+.stSw{width:100%;height:54px;border-radius:8px;display:flex;align-items:center;justify-content:center}.stIco{font-size:24px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.stDet p{margin:4px 0}
+.stProg{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:2000;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:16px 20px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 </style>
 </head>
 <body>
@@ -3888,7 +3896,7 @@ if(DRV_ON){
   panel.prepend(handle);
   // pestaña "Más"
   const tb=el('button',{'data-t':'mas',class:'mobonly noeditx'});tb.textContent='Más';tabs.append(tb);
-  const mas=el('div',{class:'tab',id:'t-mas'});const MAS=[['pieza','✂️','Pieza'],['camara','🎥','Cámara'],['efectos','✨','Efectos'],['estilo','🎨','Estilo'],['tiempo','🎞️','Línea de tiempo'],['exportar','📤','Exportar']];
+  const mas=el('div',{class:'tab',id:'t-mas'});const MAS=[['pieza','✂️','Pieza'],['camara','🎥','Cámara'],['efectos','✨','Efectos'],['estilo','🎞️','Acabado'],['tiempo','🎞️','Línea de tiempo'],['exportar','📤','Exportar']];
   mas.append(el('h2',{text:'Más herramientas'}),el('div',{class:'mGrid'},...MAS.map(([t,i,n])=>el('button',{class:'mTile','data-go':t,onclick:()=>{goTab(t);if(t==='tiempo')sheet('full');}},el('span',{class:'mIco',text:i}),el('span',{text:n})))));
   panel.append(mas);
   // barra de íconos
@@ -3898,7 +3906,7 @@ if(DRV_ON){
   // reproducción: botón para abrir la línea de tiempo
   const up=el('button',{id:'mTL','aria-label':'Abrir la línea de tiempo',title:'Línea de tiempo',text:'⌃',onclick:()=>{goTab('tiempo');sheet('full');}});$('tIn').closest('.transport').append(up);
   const curTab=()=>{const b=tabs.querySelector('[aria-selected=true]');return b?b.dataset.t:'escenas';};
-  const TITLES={escenas:'Escena',fondo:'Fondo',agregar:'Agregar',capas:'Capas',pieza:'Pieza',animar:'Animar',camara:'Cámara',efectos:'Efectos',estilo:'Estilo',tiempo:'Línea de tiempo',exportar:'Exportar',mas:'Más',editor:'Editor'};
+  const TITLES={escenas:'Escena',fondo:'Fondo',agregar:'Agregar',capas:'Capas',pieza:'Pieza',animar:'Animar',camara:'Cámara',efectos:'Efectos',estilo:'Acabado',tiempo:'Línea de tiempo',exportar:'Exportar',mas:'Más',editor:'Editor'};
   function sheet(st){B.dataset.sheet=st;try{localStorage.setItem('mm-sheet',st==='full'?'half':st);}catch(e){}syncDock();setTimeout(()=>{dispatchEvent(new Event('resize'));req();},30);}
   function syncDock(){const t=curTab(),open=B.dataset.sheet!=='closed';handle.querySelector('.mTitle').textContent=TITLES[t]||'';
     if(!dock.dataset.g2)dock.querySelectorAll('button').forEach(b=>{let d=b.dataset.d;if(d==='escenas'&&EDIT)d='editor';const map={pieza:'mas',camara:'mas',efectos:'mas',estilo:'mas',tiempo:'mas',exportar:'mas'};const on=open&&(d===t||map[t]===d);b.classList.toggle('on',on);b.querySelector('.mLab').textContent=d==='editor'?'Editor':DOCK.find(x=>x[0]===b.dataset.d)[2];});}
@@ -4949,7 +4957,7 @@ syncPiece=(o=>function(){const r=o.apply(this,arguments);try{let b=$('pzEditChar
 /* ================= EXPERIENCIA: navegación por grupos, ayudas plegables, Agregar ordenado, guía rápida ================= */
 {const B=document.body,tabs=$('tabs');
   const GROUPS=[['escena','🎬','Escena',[['escenas','Escenas'],['fondo','Fondo'],['tiempo','Línea de tiempo']]],['agregar','➕','Agregar',[['agregar','Agregar']]],
-    ['animar','🏃','Animar',[['animar','Animar'],['pieza','Pieza'],['capas','Capas']]],['look','🎥','Cámara y look',[['camara','Cámara'],['efectos','Efectos'],['estilo','Estilo']]],['exportar','📤','Exportar',[['exportar','Exportar']]]];
+    ['animar','🏃','Animar',[['animar','Animar'],['pieza','Pieza'],['capas','Capas']]],['look','🎥','Cámara y look',[['camara','Cámara'],['efectos','Efectos'],['estilo','Acabado']]],['exportar','📤','Exportar',[['exportar','Exportar']]]];
   const groupOf=t=>t==='editor'?'escena':(GROUPS.find(g=>g[3].some(s=>s[0]===t))||GROUPS[0])[0];
   const last={};let help=localStorage.getItem('mm-help')==='1';
   const nav=el('nav',{id:'nav2',class:'nav2',role:'tablist','aria-label':'Secciones'});
@@ -5405,6 +5413,111 @@ function txAutoUI(x){const w=el('div',{class:'txAuto'});const draw=()=>{w.textCo
   w.append(el('div',{class:'seg'},el('button',{text:'📐 Automático',class:on?'on':null,onclick:()=>{delete x.auto;if((x.pos||'abajo')!=='abajo')x.pos='abajo';delete x.dx;delete x.dy;commit();txEditor(x);}}),el('button',{text:'✋ Libre',class:on?null:'on',onclick:()=>{x.auto=false;commit();txEditor(x);}})),
     el('p',{class:'note',text:on&&txAuto(x)?'Automático: queda centrado abajo, en la zona que no tapan los botones de Instagram o TikTok, partido en máximo dos líneas parejas y del mismo tamaño que los demás subtítulos. Si lo arrastras, se mueve desde ahí.':'Libre: tú decides los saltos de línea, el tamaño y la alineación.'}),
     el('button',{text:'Acomodar todos los subtítulos así',onclick:async()=>{if(!await confirmBox('Acomodar todos','Todos los textos de abajo quedan en automático: centrados, en la zona segura y del mismo tamaño. Los que pusiste arriba o en medio no se tocan.','Acomodar'))return;let n=0;(S.texts||[]).forEach(q=>{if((q.pos||'abajo')==='abajo'){delete q.auto;delete q.dx;delete q.dy;n++;}});commit();toast(n+' subtítulos acomodados.');txEditor(x);}}));};draw();return w;}
+
+
+/* ================= ESTILOS DE ANIMACIÓN (etapa 1: base) =================
+   El proyecto guarda QUÉ pasa; el estilo decide CÓMO se ve y se mueve.
+   Cada estilo es una ficha: motor de dibujo (mat, post, bg), ritmo (fps),
+   acabado de película (look) y lo que puede hacer con la cámara (cam).      */
+const LOOKKEYS=['fps','boil','grain','flicker','vig','tone','desat','scratch','smear'];
+const ESTILOS=[
+ {key:'papel',name:'Papel',ico:'📄',etapa:1,listo:true,sw:['#e8dcc4','#8a5a3c','#2a2019'],
+  ve:'Recortes de papel maché con textura, bordes rotos y desgaste.',mueve:'Stop motion: pose sostenida, temblor de recorte, piezas que giran como títere.',
+  look:{fps:10,boil:.9,grain:.5,flicker:.45,vig:.8,tone:'casalobo',desat:.2,scratch:.2,smear:.45},cam:{dirs:8,alturas:1,escorzo:'limitado',giro:'limitado'}},
+ {key:'pixel',name:'Pixel art',ico:'👾',etapa:2,sw:['#5a8fd6','#3e9a4a','#7a4a2a'],
+  ve:'Pixeles grandes y nítidos, paleta por material, fondos en capas con profundidad.',mueve:'Como sprite: ciclos de 4–6 cuadros a 10 por segundo, todo en pixel entero.',
+  look:{fps:10,boil:0,grain:0,flicker:0,vig:.2,tone:'natural',desat:0,scratch:0,smear:0},cam:{dirs:8,alturas:0,escorzo:'limitado',giro:'no'}},
+ {key:'dibujo',name:'Dibujo',ico:'✏️',etapa:4,sw:['#f6f1e6','#2b2b2b','#c9b89a'],
+  ve:'Línea de tinta o lápiz, relleno plano o rayado, papel visible.',mueve:'En dos, con línea que hierve, estirar y aplastar, anticipación.',
+  look:{fps:12,boil:.6,grain:.15,flicker:0,vig:.2,tone:'natural',desat:0,scratch:0,smear:0},cam:{dirs:8,alturas:1,escorzo:'si',giro:'si'}},
+ {key:'caricatura',name:'Caricatura',ico:'🎈',etapa:4,sw:['#ffd23f','#ee4266','#3bceac'],
+  ve:'Formas limpias, colores sólidos, una sombra plana.',mueve:'Fluido a 30 cuadros, rebotes y movimiento que sigue (pelo, ropa).',
+  look:{fps:24,boil:0,grain:0,flicker:0,vig:0,tone:'natural',desat:0,scratch:0,smear:0},cam:{dirs:8,alturas:1,escorzo:'si',giro:'si'}},
+ {key:'anime',name:'Anime',ico:'🌸',etapa:5,sw:['#9ad0ec','#f3b0c3','#2d3561'],
+  ve:'Contorno fino, sombra de corte en 2 tonos, ojos grandes, cielos degradados.',mueve:'Poses sostenidas, cuadros de impacto, líneas de velocidad.',
+  look:{fps:24,boil:0,grain:.05,flicker:0,vig:.15,tone:'natural',desat:0,scratch:0,smear:0},cam:{dirs:8,alturas:1,escorzo:'si',giro:'si'}},
+ {key:'comic',name:'Cómic',ico:'💥',etapa:5,sw:['#ffe14d','#e63946','#111111'],
+  ve:'Tinta negra fuerte, tramas de puntos, viñetas y globos.',mueve:'Poses marcadas tipo viñeta, golpes que se congelan.',
+  look:{fps:12,boil:0,grain:0,flicker:0,vig:0,tone:'natural',desat:0,scratch:0,smear:0},cam:{dirs:8,alturas:1,escorzo:'si',giro:'si'}},
+ {key:'retro',name:'Caricatura retro',ico:'🎩',etapa:5,sw:['#efefef','#7a7a7a','#111111'],
+  ve:'Blanco y negro años 30, brazos de manguera, grano de película.',mueve:'Todo rebota al ritmo, cuerpos de goma.',
+  look:{fps:12,boil:.3,grain:.7,flicker:.6,vig:.9,tone:'natural',desat:1,scratch:.6,smear:0},cam:{dirs:8,alturas:1,escorzo:'limitado',giro:'limitado'}},
+ {key:'acuarela',name:'Acuarela',ico:'🎨',etapa:6,sw:['#a8d5e2','#f9a66c','#f6f1e6'],
+  ve:'Manchas de color que se salen del trazo, papel con textura.',mueve:'Suave, el color “respira” entre cuadros.',
+  look:{fps:12,boil:.4,grain:.2,flicker:0,vig:.3,tone:'natural',desat:0,scratch:0,smear:0},cam:{dirs:8,alturas:1,escorzo:'limitado',giro:'limitado'}},
+ {key:'crayon',name:'Crayón',ico:'🖍️',etapa:6,sw:['#fff7d6','#ff6f59','#43aa8b'],
+  ve:'Trazo grueso de crayón, colores vivos, hoja de cuaderno.',mueve:'Formas que tiemblan mucho, movimientos torpes a propósito.',
+  look:{fps:8,boil:1.2,grain:.2,flicker:0,vig:0,tone:'natural',desat:0,scratch:0,smear:0},cam:{dirs:8,alturas:1,escorzo:'limitado',giro:'limitado'}},
+ {key:'silueta',name:'Silueta',ico:'🌘',etapa:6,sw:['#f28c28','#c0392b','#000000'],
+  ve:'Figuras negras recortadas sobre luz de color.',mueve:'Títere de sombra, lento y elegante.',
+  look:{fps:12,boil:.2,grain:.2,flicker:.2,vig:.6,tone:'natural',desat:0,scratch:0,smear:0},cam:{dirs:2,alturas:0,escorzo:'no',giro:'no'}},
+ {key:'plastilina',name:'Plastilina',ico:'🧱',etapa:7,sw:['#e76f51','#2a9d8f','#e9c46a'],
+  ve:'Volumen de plastilina con brillo y huellas de dedos.',mueve:'Stop motion, se aplasta al apoyarse.',
+  look:{fps:12,boil:.5,grain:.25,flicker:.1,vig:.4,tone:'natural',desat:0,scratch:0,smear:0},cam:{dirs:8,alturas:1,escorzo:'limitado',giro:'limitado'}},
+ {key:'juguete',name:'3D de juguete',ico:'🧸',etapa:7,sw:['#ffb5a7','#a0c4ff','#fdffb6'],
+  ve:'Volumen suave tipo juguete, luz y sombra redondeadas (3D simulado).',mueve:'Fluido con rebote.',
+  look:{fps:24,boil:0,grain:0,flicker:0,vig:.2,tone:'natural',desat:0,scratch:0,smear:0},cam:{dirs:8,alturas:1,escorzo:'si',giro:'simulado'}}
+];
+const styleOf=k=>ESTILOS.find(x=>x.key===(k||S.style||'papel'))||ESTILOS[0];
+
+/* 8 direcciones y 3 alturas de cámara (modelo para todos los estilos).
+   Hoy las piezas tienen frente, perfil y espalda; las direcciones intermedias
+   usan la vista más cercana hasta que el motor del estilo las dibuje. */
+const DIRS=[['frente','Frente'],['f34d','3/4 frente →'],['perfil','Perfil →'],['e34d','3/4 espalda →'],['espalda','Espalda'],['e34i','← 3/4 espalda'],['perfilizq','← Perfil'],['f34i','← 3/4 frente']];
+const ALTURAS=[['ojos','A la altura de los ojos'],['picado','Desde arriba (picado)'],['contrapicado','Desde abajo (contrapicado)']];
+function dirView(d){return{frente:'frente',f34d:'frente',f34i:'frente',perfil:'perfil',perfilizq:'perfilizq',e34d:'espalda',e34i:'espalda',espalda:'espalda'}[d]||'frente';}
+
+/* catálogo de acciones: nombre de la acción → movimiento de hoy (cada estilo lo animará a su manera) */
+const ACCIONES=[
+ ['Estar',[['ninguna','Quieto'],['respirar','Respirar'],['respirarp','Respiración pesada'],['balanceo','Balanceo (brazos, piernas)']]],
+ ['Desplazarse',[['caminar','Caminar por la escena'],['pasos','Pasos en el lugar'],['entrar','Entrar desde la izquierda'],['entrard','Entrar desde la derecha'],['salir','Salir por la derecha'],['salirizq','Salir por la izquierda'],['caer','Caer desde arriba'],['flotar','Flotar'],['arrastrar','Arrastrarse a tirones']]],
+ ['Cabeza',[['asentir','Asentir'],['negar','Negar'],['ladear','Ladear lento y regresar de golpe']]],
+ ['Brazos y manos',[['saludar','Saludar']]],
+ ['Hablar',[['hablar','Hablar (mandíbula o cabeza)']]],
+ ['Raro o de terror',[['temblor','Temblar'],['espasmo','Espasmos'],['aparecer','Aparecer de golpe'],['girar','Girar sin parar']]]];
+function accionesUI(){const sel=$('anType');if(!sel||sel.__acc)return;const known=new Set([...sel.options].map(o=>o.value)),cur=sel.value;const extra=[...sel.options].filter(o=>!ACCIONES.some(g=>g[1].some(a=>a[0]===o.value))).map(o=>[o.value,o.textContent]);
+  sel.textContent='';ACCIONES.forEach(([g,list])=>{const og=el('optgroup',{label:g});list.filter(a=>known.has(a[0])).forEach(([v,n])=>og.append(el('option',{value:v,text:n})));if(og.children.length)sel.append(og);});
+  if(extra.length){const og=el('optgroup',{label:'Otros'});extra.forEach(([v,n])=>og.append(el('option',{value:v,text:n})));sel.append(og);}sel.value=cur;sel.__acc=1;}
+
+/* ---- motor de dibujo por estilo (papel = el de siempre) ---- */
+finishMat=(o=>function(c,mat,dec){const st=styleOf();return st.mat?st.mat(c,mat,dec,o):o(c,mat,dec);})(finishMat);
+render=(o=>function(si,tt,mode,opts){const r=o.apply(this,arguments);const st=styleOf();if(st.post)try{st.post(ctx,si,tt,mode);}catch(e){console.error(e);}return r;})(render);
+
+/* ---- guardar el acabado de cada estilo para poder regresar ---- */
+function lookNow(){const o={};LOOKKEYS.forEach(k=>o[k]=S[k]);return o;}
+function styleInit(){if(!S.style)S.style='papel';if(!S.styleLook||typeof S.styleLook!=='object')S.styleLook={};if(!S.styleLook[S.style])S.styleLook[S.style]=lookNow();}
+/* regenerar todo lo que la app dibujó (personajes, objetos, piezas) */
+function regenAll(onStep){const all=[];S.scenes.forEach(sc=>sc.layers.forEach(L=>{if(L.spec)all.push(L);}));let i=0;
+  return new Promise(res=>{const step=()=>{const t0=performance.now();while(i<all.length&&performance.now()-t0<30){const L=all[i++];try{const keep=sc0(L);makeImgs(L);keep();}catch(e){console.error(e);}}onStep&&onStep(i,all.length);if(i<all.length)setTimeout(step,0);else{try{WBOX.clear&&WBOX.clear();}catch(e){}res(all.length);}};step();});}
+function sc0(L){const kids=[];S.scenes.forEach(sc=>sc.layers.forEach(c=>{if(c.parent===L.id)kids.push([c,c.x,c.y]);}));return()=>kids.forEach(([c,x,y])=>{c.x=x;c.y=y;});}
+async function backupProject(label){if(!IDB.db)return false;try{await doSave();const id=nid();await idb('projects','readwrite',s=>s.put({id,name:PJ.name+' — '+label,updated:Date.now()-1,state:JSON.stringify(S),thumb:''},id));return true;}catch(e){return false;}}
+async function applyStyle(key){const st=styleOf(key),prev=S.style||'papel';if(!st.listo){toast(st.name+' llega en la etapa '+st.etapa+' del plan.');return;}if(key===prev){toast('Tu animación ya está en '+st.name+'.');return;}
+  styleInit();await backupProject('respaldo antes de '+st.name);S.styleLook[prev]=lookNow();S.style=key;Object.assign(S,S.styleLook[key]||st.look);
+  const bar=el('div',{class:'stProg'},el('b',{text:'Aplicando '+st.name+'…'}),el('progress',{max:1,value:0}));document.body.append(bar);
+  const n=await regenAll((i,tot)=>{bar.querySelector('progress').value=tot?i/tot:1;});bar.remove();commit();updStyleBtn();try{syncStyle();}catch(e){}
+  toast(`Listo: tu animación está en ${st.name}. Se redibujaron ${n} piezas. Hay un respaldo en Mis proyectos.`,4500);}
+/* ---- selector ---- */
+function styleSheet(){styleInit();const cur=styleOf();let pick=cur.key;
+  openSheet('🎨 Estilo de animación',b=>{const draw=()=>{b.textContent='';const st=styleOf(pick);
+    b.append(el('p',{class:'note',text:'Cambia cómo se ve y cómo se mueve toda tu animación, incluso una ya terminada. Tus escenas, diálogos, voces, tiempos y subtítulos no se tocan.'}));
+    const grid=el('div',{class:'stGrid',role:'radiogroup','aria-label':'Estilos'});
+    ESTILOS.forEach(x=>{const on=x.key===pick,inUse=x.key===cur.key;grid.append(el('button',{class:'stCard'+(on?' pick':'')+(x.listo?'':' soon'),role:'radio','aria-checked':String(on),onclick:()=>{pick=x.key;draw();}},
+      el('span',{class:'stSw',style:`background:linear-gradient(135deg,${x.sw[0]} 0 40%,${x.sw[1]} 40% 72%,${x.sw[2]} 72%)`},el('span',{class:'stIco',text:x.ico})),
+      el('b',{text:x.name}),el('small',{text:inUse?'En uso':x.listo?'Listo':'Etapa '+x.etapa})));});
+    b.append(grid);
+    const det=el('div',{class:'box stDet'},el('b',{text:st.ico+' '+st.name}),el('p',{class:'note',text:'Se ve: '+st.ve}),el('p',{class:'note',text:'Se mueve: '+st.mueve}),
+      el('p',{class:'note',text:`Cámara: ${st.cam.dirs===8?'8 direcciones':'solo perfiles'}, ${st.cam.alturas?'picado y contrapicado':'sin picado ni contrapicado'}, escorzo ${st.cam.escorzo}, giro alrededor ${st.cam.giro}. Ritmo: ${st.look.fps} cuadros por segundo.`}));
+    if(st.key===cur.key)det.append(el('p',{class:'note',text:'Este es el estilo de tu animación.'}));
+    else if(st.listo)det.append(el('button',{class:'primary',text:'Aplicar a mi animación',onclick:()=>{closeSheet();applyStyle(st.key);}}),el('p',{class:'note',text:'Antes de cambiar, la app guarda un respaldo en Mis proyectos. También puedes deshacer.'}));
+    else det.append(el('p',{class:'note',text:`Todavía no está listo: llega en la etapa ${st.etapa} del plan. Cuando esté, este botón lo aplicará a toda tu animación.`}));
+    b.append(det);};draw();});}
+function updStyleBtn(){const b=$('styleBtn');if(b){const st=styleOf();b.textContent='';b.append(el('span',{text:st.ico}),el('span',{text:' Estilo: '+st.name}));}}
+function styleBtnInit(){if($('styleBtn'))return true;const nav=$('nav2');if(!nav)return false;const bt=el('button',{id:'styleBtn',class:'styleBtn',onclick:styleSheet,'aria-label':'Estilo de animación'});nav.parentNode.insertBefore(bt,nav);updStyleBtn();return true;}
+/* el tab viejo "Estilo" es el acabado de película: se renombra para no confundir */
+{const h=document.querySelector('#t-estilo h2');if(h&&/Estilo stop motion/.test(h.textContent))h.textContent='Acabado de película';}
+applyState=(o=>function(st){const r=o.apply(this,arguments);try{styleInit();updStyleBtn();}catch(e){}return r;})(applyState);
+styleInit();
+(function waitUI(n){if(!styleBtnInit()&&n<50)return setTimeout(()=>waitUI(n+1),100);try{accionesUI();}catch(e){}})(0);
 
 genInitUI();loopUIInit();throwInit();$('mScript').onclick=()=>{try{closeMenu();}catch(e){}openScript();};$('scScript').onclick=openScript;
 /* estilo y sonido */
