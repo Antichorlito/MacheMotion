@@ -3600,7 +3600,7 @@ function loopThumb(p){const L=loopGen(p,.1),c=mk(108,192),g=c.getContext('2d');g
 let bgKind='par',bgCatSel='todos';const LTH={};let ltQ=[],ltBusy=false;
 const CATN={todos:'Todos',nat:'Naturaleza',ext:'Exteriores',int:'Interiores',ideas:'Ideas al azar'};
 function curLook(){const b=SC().bg;const o=b.type==='loop'&&b.loop?b.loop:b.type==='gen'&&b.gen?b.gen:{hour:'dia',weather:'despejado'};return{hour:o.hour||'dia',weather:o.weather||'despejado'};}
-function pumpLT(){if(ltBusy||!ltQ.length)return;ltBusy=true;setTimeout(()=>{const[k,fn,c]=ltQ.shift();try{if(!LTH[k])LTH[k]=fn();c.getContext('2d').drawImage(LTH[k],0,0,108,192);}catch(e){console.error(e);}ltBusy=false;pumpLT();},12);}
+function pumpLT(){if(ltBusy||!ltQ.length)return;ltBusy=true;setTimeout(()=>{const it=ltQ.shift();if(!it){ltBusy=false;return;}const[k,fn,c]=it;try{if(!LTH[k])LTH[k]=fn();c.getContext('2d').drawImage(LTH[k],0,0,108,192);}catch(e){console.error(e);}ltBusy=false;pumpLT();},12);}
 function bgCard(k,name,on,thumbFn,onPick,tag){const c=mk(108,192);if(LTH[k])c.getContext('2d').drawImage(LTH[k],0,0);else ltQ.push([k,thumbFn,c]);return el('button',{class:on?'on':null,onclick:onPick,title:name},c,el('span',{text:name+(tag?' '+tag:'')}));}
 function stillLoop(p){return cacheGet('S|'+[p.place,p.hour,p.weather,p.seed].join('|'),()=>{const L=loopFull(p),c=mk(W,H),g=c.getContext('2d');g.drawImage(L.sky,0,0,W,H);L.planes.forEach(pl=>{if(pl.st)g.drawImage(pl.c,0,pl.y0,W,pl.h);else g.drawImage(pl.c,0,0,pl.c.width*W/pl.w,pl.c.height,0,pl.y0,W,pl.h);});return c;},6);}
 function renderBgGrid(sc){const kb=$('bgKind');[...kb.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===bgKind)));
@@ -6134,7 +6134,7 @@ const SPRITE_ACTS={
   correr:{name:'Correr',fps:12,frames:[{lean:12,bob:0,ft:40,fs:-30,bt:-36,bs:-50,fa:-40,ff:70,ba:50,bf:70},{lean:12,bob:-2,ft:20,fs:-70,bt:-10,bs:-20,fa:-15,ff:80,ba:25,bf:80},{lean:12,bob:-1,ft:-10,fs:-20,bt:30,bs:-60,fa:20,ff:70,ba:-20,bf:70},
     {lean:12,bob:0,ft:-36,fs:-50,bt:40,bs:-30,fa:50,ff:70,ba:-40,bf:70},{lean:12,bob:-2,ft:-10,fs:-20,bt:20,bs:-70,fa:25,ff:80,ba:-15,bf:80},{lean:12,bob:-1,ft:30,fs:-60,bt:-10,bs:-20,fa:-20,ff:70,ba:20,bf:70}]},
   saltar:{name:'Saltar',fps:8,frames:[{bob:3,lean:10,ft:30,fs:-60,bt:24,bs:-55,fa:-30,ff:20,ba:-35,bf:20},{bob:-7,lean:-4,ft:10,fs:-10,bt:-6,bs:-14,fa:175,ff:5,ba:-170,bf:5},{bob:-9,lean:0,ft:40,fs:-70,bt:20,bs:-60,fa:-60,ff:40,ba:-50,bf:40},{bob:-4,ft:10,fs:-20,bt:-10,bs:-10,fa:30,ff:20,ba:20,bf:20},{bob:2,lean:8,ft:24,fs:-46,bt:18,bs:-44,fa:20,ff:30,ba:10,bf:20}]},
-  atacar:{name:'Atacar',fps:10,frames:[{lean:-6,fa:-160,ff:-10,ba:-30,bf:40,ft:14,fs:-6,bt:-14,bs:-4,wpn:-1},{lean:-8,fa:-175,ff:-20,ba:-40,bf:50,ft:16,fs:-8,bt:-18,bs:-4,wpn:-1},{lean:14,bob:1,fa:110,ff:-10,ba:-50,bf:40,ft:34,fs:-24,bt:-28,bs:-6,wpn:1},{lean:18,bob:2,fa:70,ff:10,ba:-60,bf:40,ft:38,fs:-28,bt:-30,bs:-6,wpn:2},{lean:6,bob:1,fa:30,ff:20,ba:-20,bf:30,ft:18,fs:-10,bt:-16,bs:-4}]},
+  atacar:{name:'Atacar',fps:10,frames:[{lean:-6,fa:-125,ff:-35,ba:-30,bf:40,ft:14,fs:-6,bt:-14,bs:-4,wpn:-1},{lean:-8,fa:-140,ff:-30,ba:-40,bf:50,ft:16,fs:-8,bt:-18,bs:-4,wpn:-1},{lean:14,bob:1,fa:110,ff:-10,ba:-50,bf:40,ft:34,fs:-24,bt:-28,bs:-6,wpn:1},{lean:18,bob:2,fa:70,ff:10,ba:-60,bf:40,ft:38,fs:-28,bt:-30,bs:-6,wpn:2},{lean:6,bob:1,fa:30,ff:20,ba:-20,bf:30,ft:18,fs:-10,bt:-16,bs:-4}]},
   hablar:{name:'Hablar',fps:8,frames:[{talk:1},{talk:0},{talk:1,fa:-20,ff:60},{talk:2,fa:-20,ff:60}]}};
 /* ---- trazado de piezas ---- */
 function spCanvas(){const d=new Array(SPW*SPH).fill(null);return{d,part:new Int16Array(SPW*SPH).fill(-1),set(x,y,c,p){x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=SPW||y>=SPH)return;const i=y*SPW+x;this.d[i]=c;this.part[i]=p;},get(x,y){x=Math.round(x);y=Math.round(y);return x<0||y<0||x>=SPW||y>=SPH?null:this.d[y*SPW+x];}};}
@@ -6173,22 +6173,26 @@ function spriteFrame(ch,pose,fi){SPPID=0;const C=spCanvas(),P={...P0,...pose},rp
   if(!ch.robe||ch.float){spLimb(C,hip,fK,3,rp(ch.legs));spLimb(C,fK,fF,2.7,rp(ch.boots));}
   spBlob(C,fF[0]+1.7,fF[1]+.3,3.3,1.8,rp(ch.boots),'box');
   /* cabeza */
-  const hc=headC.map(Math.round);drawSpriteHead(C,ch,hc,P,fi);
+  const hc=headC.map(Math.round),raised=P.fa<-90||P.fa>150;if(!raised)drawSpriteHead(C,ch,hc,P,fi);
   /* arma (detrás del brazo de adelante) */
   if(ch.weapon)drawWeapon(C,ch,fH,P);
   /* brazo de adelante */
   spLimb(C,sh,fE,2.5,rp(ch.arms));spLimb(C,fE,fH,2.3,rp(ch.sleeves||ch.arms));spBlob(C,fH[0],fH[1]+.5,2.2,2.2,rp(ch.hands));if(ch.head==='casco'){spBlob(C,sh[0]+.5,sh[1]+.5,3.6,2.8,SPR.steel);C.set(sh[0]-1,sh[1]-1,SPR.steel[3]);}
+  if(raised)drawSpriteHead(C,ch,hc,P,fi);
   return spOutline(C);}
 function drawSpriteHead(C,ch,[x,y],P,fi){const rp=k=>SPR[k]||SPR.gray,sk=rp(ch.skin);
   if(ch.head==='largo'){const hr=rp(ch.hair);spPoly(C,[[x-5,y-3],[x+3,y-4],[x+1,y+9],[x-6,y+10]],hr);}
   if(ch.head==='coleta'){const hr=rp(ch.hair);spLimb(C,[x-5,y-1],[x-8,y+5+Math.round(Math.sin(fi)*.6)],1.7,hr);}
-  if(ch.head==='casco'){const st=rp('steel');spBlob(C,x,y,5,5.2,st);for(let k=-1;k<=4;k++)C.set(x+k,y,SPR.steel[0]);for(let k=0;k<=3;k++)C.set(x+k,y+2,SPR.steel[0]);C.set(x+3,y-1,SPR.steel[1]);C.set(x-1,y-5,SPR.steel[3]);C.set(x,y-5,SPR.steel[3]);if(ch.cape){C.set(x-1,y-6,SPR.red[2]);C.set(x-2,y-7,SPR.red[3]);}return;}
+  if(ch.head==='casco'){const st=rp('steel');spBlob(C,x,y,5,5.2,st);for(let k=0;k<=5;k++)C.set(x+k,y,SPR.steel[0]);C.set(x+1,y-1,SPR.steel[1]);C.set(x+2,y-1,SPR.steel[1]);[[2,3],[4,3],[3,4]].forEach(([a,b])=>C.set(x+a,y+b,SPR.steel[0]));C.set(x-2,y-3,SPR.steel[3]);C.set(x-3,y-2,SPR.steel[3]);for(let k=-4;k<=-1;k++)C.set(x+k,y+1,SPR.steel[1]);C.set(x-1,y-5,SPR.steel[3]);C.set(x,y-5,SPR.steel[3]);if(ch.cape){C.set(x-1,y-6,SPR.red[2]);C.set(x-2,y-7,SPR.red[3]);}return;}
   spBlob(C,x,y,4.6,4.8,sk);
-  /* cara (mirando a la derecha) */
-  const dark=SPOUT,eyeY=y-(P.talk===2?0:0);C.set(x+2,eyeY,dark);C.set(x+2,eyeY-1,ch.head==='largo'?dark:sk[1]);if(ch.skin==='skinP'){C.set(x+2,eyeY,'#0b0a14');C.set(x+3,eyeY,'#0b0a14');}
-  C.set(x+4,y+1,sk[1]);/* nariz */
-  const mt=P.talk||0;if(mt===1){C.set(x+2,y+3,'#5a1a22');C.set(x+3,y+3,'#5a1a22');}else if(mt===2){C.set(x+3,y+3,'#5a1a22');C.set(x+3,y+4,'#5a1a22');}else C.set(x+3,y+3,sk[1]);
-  C.set(x-1,y+1,sk[1]);C.set(x-1,y+2,sk[1]);/* oreja */
+  /* cara (mirando a la derecha): ojo con brillo, ceja, nariz, boca y mejilla */
+  const dark=SPOUT,ghost=ch.skin==='skinP',hrC=ch.hair?rp(ch.hair):sk;
+  if(ghost){C.set(x+1,y,'#0b0a14');C.set(x+2,y,'#0b0a14');C.set(x+1,y+1,'#0b0a14');C.set(x+2,y+1,'#0b0a14');C.set(x+2,y-1,'#3a3650');}
+  else{C.set(x+2,y,dark);C.set(x+2,y+1,dark);C.set(x+3,y,'#f4f4fa');C.set(x+3,y+1,sk[2]);C.set(x+1,y-2,hrC[1]);C.set(x+2,y-2,hrC[1]);}
+  C.set(x+5,y+1,sk[2]);C.set(x+5,y+2,sk[1]);C.set(x+4,y+2,sk[1]);/* nariz */
+  if(!ghost){C.set(x,y+2,sk[3]);C.set(x+1,y+2,'#e88a7a');}/* mejilla */
+  const mt=P.talk||0,lip='#5a1a22';if(mt===1){C.set(x+2,y+4,lip);C.set(x+3,y+4,lip);C.set(x+4,y+4,lip);C.set(x+3,y+5,'#8a2a33');}else if(mt===2){C.set(x+3,y+3,lip);C.set(x+3,y+4,lip);C.set(x+4,y+4,lip);}else{C.set(x+3,y+4,sk[0]);C.set(x+4,y+4,sk[1]);}
+  C.set(x-2,y+1,sk[1]);C.set(x-2,y+2,sk[1]);C.set(x-1,y+1,sk[3]);/* oreja */
   if(ch.beard){const b=rp('beard');spPoly(C,[[x-1,y+1],[x+5,y+1],[x+3,y+8],[x,y+7]],b);C.set(x+3,y+3,'#5a5a66');}
   const hr=ch.hair?rp(ch.hair):null;
   if(ch.head==='corto'||ch.head==='coleta'){spPoly(C,[[x-5,y-2],[x-3,y-5],[x+2,y-5],[x+4,y-3],[x+1,y-3],[x-1,y-1],[x-2,y+1],[x-5,y+1]],hr);}
@@ -6199,7 +6203,7 @@ function drawWeapon(C,ch,h,P){const w=ch.weapon;let ang=P.wpn===-1?-170:P.wpn===
   if(w==='espada'){if(P.wpn===0){ang=165;}const tip=spFk(h,ang,15),base=spFk(h,ang,2.5);spLimb(C,base,tip,1.15,SPR.steel);const g1=spFk(base,ang+90,2.6),g2=spFk(base,ang-90,2.6);spLimb(C,g1,g2,.7,SPR.gold);const pm=spFk(h,ang+180,2);spLimb(C,h,pm,.7,SPR.leather);
     if(P.wpn===2)for(let k=0;k<12;k++){const p=spFk(h,ang+20+k*8,15);C.set(p[0],p[1],'#f4f0e0');C.set(p[0],p[1]+1,'#c8d0f0');}}
   else if(w==='daga'){const tip=spFk(h,P.wpn?ang:150,6);spLimb(C,h,tip,.6,SPR.steel);}
-  else if(w==='baculo'){const top=spFk(h,P.wpn?ang:-175,12),bot=spFk(h,P.wpn?ang+180:5,9);spLimb(C,bot,top,.8,SPR.wood);spBlob(C,top[0],top[1]-1,1.6,1.6,SPR.gem);if(P.wpn===2){for(let k=0;k<6;k++)C.set(top[0]+k*2,top[1]-1,SPR.gem[3]);}}}
+  else if(w==='baculo'){const top=spFk(h,P.wpn?ang:158,15),bot=spFk(h,P.wpn?ang+180:-22,7);spLimb(C,bot,top,.8,SPR.wood);spBlob(C,top[0],top[1]-1,1.6,1.6,SPR.gem);if(P.wpn===2){for(let k=0;k<6;k++)C.set(top[0]+k*2,top[1]-1,SPR.gem[3]);}}}
 /* contorno exterior de 1 pixel y salida en canvas */
 function spOutline(C){const c=mk(SPW,SPH),g=c.getContext('2d'),O=hexRGB(SPOUT);const id=g.createImageData(SPW,SPH),d=id.data;
   for(let y=0;y<SPH;y++)for(let x=0;x<SPW;x++){const i=y*SPW+x,v=C.d[i];if(v){const rgb=v[0]==='#'?hexRGB(v):v.match(/\d+/g).slice(0,3).map(Number);d.set([rgb[0],rgb[1],rgb[2],255],i*4);continue;}
@@ -6224,6 +6228,71 @@ renderPresets=(o=>function(){const r=o.apply(this,arguments);try{const box=$('pr
 /* en la pieza: cambiar de acción */
 syncPiece=(o=>function(){const r=o.apply(this,arguments);try{let b=$('spActBox');const L=SL();if(!b){b=el('div',{id:'spActBox',class:'box'});const pz=$('pzBox');pz.insertBefore(b,pz.firstChild);}b.textContent='';b.hidden=!L||!L.sprite||!!EDIT;
   if(L&&L.sprite){const seg=el('div',{class:'seg',role:'group','aria-label':'Acción del sprite'});Object.entries(SPRITE_ACTS).forEach(([k,a])=>seg.append(el('button',{text:a.name,'aria-pressed':String(L.sprite.act===k),onclick:()=>spriteSwap(SL(),k)})));b.append(el('b',{text:'Acción del sprite'}),seg);}}catch(e){}return r;})(syncPiece);
+/* ================= SPRITES ↔ OTROS ESTILOS =================
+   En pixel art el personaje es el sprite dibujado pixel por pixel. En cualquier otro estilo
+   se vuelve su gemelo armado por piezas (que cada estilo redibuja), con la misma acción.
+   Al regresar a pixel art vuelve el sprite, en el lugar donde quedó el gemelo. */
+PARTS.sombrero.f[0][2].casco='Casco de caballero';PARTS.sombrero.f[0][2].capucha='Capucha';
+PARTS.sombrero.gen=(o=>function(s){if(s.style!=='casco'&&s.style!=='capucha')return o(s);const[c,g]=cnv(380,300),col=s.color;
+  if(s.style==='casco'){g.beginPath();g.moveTo(70,290);g.lineTo(60,150);g.quadraticCurveTo(70,40,190,34);g.quadraticCurveTo(310,40,320,150);g.lineTo(310,290);g.closePath();fo(g,col,3);
+    g.fillStyle=shade(col,-.45);rr(g,120,150,170,22,8);g.fill();[[210,215],[240,215],[225,240]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,7,0,TAU);g.fill();});
+    g.fillStyle=shade(col,.35);rr(g,95,70,26,120,12);g.fill();g.beginPath();g.moveTo(180,40);g.quadraticCurveTo(140,-10,90,20);g.quadraticCurveTo(140,10,170,52);g.closePath();fo(g,s.color2||'#b8333a',3);}
+  else{g.beginPath();g.moveTo(40,300);g.quadraticCurveTo(30,40,190,24);g.quadraticCurveTo(350,40,340,300);g.lineTo(290,300);g.quadraticCurveTo(300,120,190,110);g.quadraticCurveTo(80,120,90,300);g.closePath();fo(g,col,3);}
+  return c;})(PARTS.sombrero.gen);
+const SPRITE_TWIN={
+  caballero:[['cuerpo',sp('cuerpo',{style:'uniforme',color:'#8a8fb0',color2:'#b8333a',size:.95})],['cabeza',HD({hairStyle:'rapado',hair:'#3a2a20',skin:'#e0a07c',eyeType:'almendra',eyeColor:'#3a2a20',brows:'gruesas',browColor:'#3a2a20',mouth:'seria',nose:'linea'})],
+    ['sombrero',sp('sombrero',{style:'casco',color:'#a6abc6',color2:'#b8333a',size:1.05})],['brazo izquierdo',sp('brazo',{style:'guante',color:'#8a8fb0',color2:'#4b4a8a'})],['brazo derecho',sp('brazo',{style:'guante',color:'#8a8fb0',color2:'#4b4a8a'})],
+    ['pierna izquierda',sp('pierna',{style:'botas',color:'#8a8fb0',color2:'#2e2c5a',size:.85})],['pierna derecha',sp('pierna',{style:'botas',color:'#8a8fb0',color2:'#2e2c5a',size:.85})]],
+  aventurera:[['cuerpo',sp('cuerpo',{style:'playera',color:'#3f8a4a',color2:'#8f5a2e',size:.85})],['cabeza',HD({shape:'ovalada',hairStyle:'coletas',hair:'#e0782e',skin:'#f0b892',eyeType:'pestanas',eyeColor:'#255a3a',brows:'arqueadas',browColor:'#a0441a',mouth:'sonrisa',nose:'boton',extras:['pecas']})],
+    ['brazo izquierdo',sp('brazo',{style:'corta',color:'#3f8a4a',skin:'#f0b892'})],['brazo derecho',sp('brazo',{style:'corta',color:'#3f8a4a',skin:'#f0b892'})],
+    ['pierna izquierda',sp('pierna',{style:'botas',color:'#8f5a2e',color2:'#5a3a1a',size:.8})],['pierna derecha',sp('pierna',{style:'botas',color:'#8f5a2e',color2:'#5a3a1a',size:.8})]],
+  mago:[['cuerpo',sp('cuerpo',{style:'tunica',color:'#7a46b0',color2:'#d8a020',size:1})],['cabeza',HD({hairStyle:'pelusa',hair:'#e8e8f0',skin:'#e0a07c',eyeType:'cansados',eyeColor:'#2a6ad0',brows:'pobladas',browColor:'#e8e8f0',beard:'completa',stache:'morsa',facialColor:'#e8e8f0',nose:'grande',mouth:'seria'})],
+    ['sombrero',sp('sombrero',{style:'bruja',color:'#7a46b0',color2:'#d8a020',size:1})],['brazo izquierdo',sp('brazo',{style:'largo',color:'#7a46b0',skin:'#e0a07c'})],['brazo derecho',sp('brazo',{style:'largo',color:'#7a46b0',skin:'#e0a07c'})]],
+  aldeano:[['cuerpo',sp('cuerpo',{style:'camisa',color:'#e8e8f0',color2:'#8f5a2e',size:.9})],['cabeza',HD({hairStyle:'corto',hair:'#5a3520',skin:'#9c5b3f',eyeType:'almendra',eyeColor:'#2a1520',brows:'rectas',browColor:'#2a1520',mouth:'sonrisa',nose:'boton'})],
+    ['brazo izquierdo',sp('brazo',{style:'normal',color:'#e8e8f0',skin:'#9c5b3f'})],['brazo derecho',sp('brazo',{style:'normal',color:'#e8e8f0',skin:'#9c5b3f'})],
+    ['pierna izquierda',sp('pierna',{style:'pantalon',color:'#3a62b8',color2:'#5a3a1a',size:.8})],['pierna derecha',sp('pierna',{style:'pantalon',color:'#3a62b8',color2:'#5a3a1a',size:.8})]],
+  fantasma:'fantasma',
+  picaro:[['cuerpo',sp('cuerpo',{style:'capa',color:'#30473a',color2:'#8f5a2e',size:.95})],['cabeza',HD({hairStyle:'corto',hair:'#22202e',skin:'#e0a07c',eyeType:'gatunos',eyeColor:'#7cc26a',brows:'enojadas',browColor:'#22202e',mouth:'mueca',nose:'triangulo'})],
+    ['sombrero',sp('sombrero',{style:'capucha',color:'#30473a',size:1.15})],['brazo izquierdo',sp('brazo',{style:'guante',color:'#30473a',color2:'#22202e'})],['brazo derecho',sp('brazo',{style:'guante',color:'#30473a',color2:'#22202e'})],
+    ['pierna izquierda',sp('pierna',{style:'botas',color:'#22202e',color2:'#5a3520',size:.8})],['pierna derecha',sp('pierna',{style:'botas',color:'#22202e',color2:'#5a3520',size:.8})]]};
+const TWIN_PRE={};
+function twinLayers(chKey){const t=SPRITE_TWIN[chKey];if(typeof t==='string')return cloneLayers(presetLayers(t));const k=chKey+'|'+(S.style||'papel');if(!TWIN_PRE[k])TWIN_PRE[k]=buildParts(t,'sprite-'+chKey);return cloneLayers(TWIN_PRE[k]);}
+/* movimiento del gemelo según la acción del sprite */
+function twinAct(ls,root,act){const grp=groupIn(ls,root);grp.forEach(l=>{if(l!==root&&l.anim&&['balanceo','hablar'].includes(l.anim.type))l.anim={type:'ninguna',amt:1,spd:1,ph:0};});
+  const ghost=root.anim&&root.anim.type==='flotar';const limbs=(amt,spd)=>grp.forEach(l=>{if(l===root||l.parent!==root.id)return;const r=role(l.name),left=/izq/i.test(l.name);if(r==='leg')l.anim={type:'balanceo',amt,spd,ph:left?0:.5};else if(r==='arm')l.anim={type:'balanceo',amt:amt*.8,spd,ph:left?.5:0};});
+  const set=a=>{if(!ghost)root.anim=a;};
+  if(act==='quieto')set({type:'respirar',amt:1,spd:1,ph:0});
+  else if(act==='caminar'){set({type:'pasos',amt:.8,spd:.9,ph:0});limbs(3,1.8);}
+  else if(act==='correr'){set({type:'pasos',amt:1.2,spd:1.6,ph:0});limbs(5,3.2);}
+  else if(act==='saltar'){set({type:'pasos',amt:4,spd:.55,ph:0});limbs(2,1.1);}
+  else if(act==='atacar'){set({type:'respirar',amt:1,spd:1,ph:0});const a=grp.find(l=>role(l.name)==='arm'&&!/izq/i.test(l.name));if(a)a.anim={type:'balanceo',amt:9,spd:2.4,ph:0};}
+  else if(act==='hablar'){set({type:'respirar',amt:1,spd:1,ph:0});const h=grp.find(l=>role(l.name)==='head');if(h)h.anim={type:'hablar',amt:1,spd:1,ph:0};}}
+/* medidas reales del gemelo (las piezas hijas son relativas a su padre) */
+function twinBox(ls){const M=world({layers:ls,cam:newCam(),dur:4},0,0,false);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;ls.forEach(l=>{if(l.hidden||!imgs[l.img])return;try{const b=bbox(l,M);x0=Math.min(x0,b.x0);y0=Math.min(y0,b.y0);x1=Math.max(x1,b.x1);y1=Math.max(y1,b.y1);}catch(e){}});return{x0,y0,x1,y1,w:x1-x0,h:y1-y0};}
+function spriteToTwin(sc,L){let ls=twinLayers(L.sprite.ch);if(!ls.length)return null;const root=ls.find(l=>!l.parent)||ls[0];
+  try{viewApply(ls,root,L.flip?'tresizq':'tres');}catch(e){}
+  const spH=SPH*8*L.sc,spFoot=L.y+spH*.5-spH*.06;let bx=twinBox(ls);const k=bx.h>10?(spH*.98)/bx.h:1;root.sc=(root.sc||1)*k;bx=twinBox(ls);
+  root.x+=L.x-(bx.x0+bx.x1)/2;root.y+=spFoot-bx.y1;
+  twinAct(ls,root,L.sprite.act);const chd=SPRITE_CHARS.find(c=>c.key===L.sprite.ch);root.charName=chd?chd.name:root.charName;
+  root.spriteTwin={layer:JSON.parse(JSON.stringify(L)),ch:L.sprite.ch,act:L.sprite.act,ox:root.x-L.x,oy:root.y-L.y,sc:root.sc};
+  const i=sc.layers.indexOf(L);sc.layers.splice(i,1,...ls);return root;}
+function twinToSprite(sc,root){const t=root.spriteTwin,L=t.layer;const grp=groupIn(sc.layers,root);
+  const ks=(root.sc||1)/(t.sc||1);L.sc=(t.layer.sc||L.sc)*ks;L.x=root.x-t.ox*ks;L.y=root.y-t.oy*ks;L.flip=/izq/.test(root.view||'')?true:/tres|perfil/.test(root.view||'')?false:L.flip;
+  const i=sc.layers.indexOf(root);grp.forEach(l=>{const j=sc.layers.indexOf(l);if(j>=0)sc.layers.splice(j,1);});sc.layers.splice(Math.min(i,sc.layers.length),0,L);
+  if(t.act!==L.sprite.act){const ok=S.anims.some(a=>a.id===L.fb.a);try{const tmp=putSpriteRaw(L.sprite.ch,t.act);if(tmp){S.scenes.forEach(s2=>{const j=s2.layers.indexOf(tmp);if(j>=0)s2.layers.splice(j,1);});L.fb.a=tmp.fb.a;L.img=tmp.img;L.orig=tmp.orig;L.name=tmp.name;L.sprite={...L.sprite,act:t.act};}}catch(e){}}
+  return L;}
+function spriteStyleSync(){const px=(S.style||'papel')==='pixel';let n=0;S.scenes.forEach(sc=>{if(px){sc.layers.filter(l=>l.spriteTwin&&!l.parent).forEach(r=>{twinToSprite(sc,r);n++;});}
+  else{sc.layers.filter(l=>l.sprite&&l.fb).forEach(L=>{if(spriteToTwin(sc,L))n++;});}});return n;}
+regenAll=(o=>function(){try{spriteStyleSync();}catch(e){console.error(e);}return o.apply(this,arguments);})(regenAll);
+/* poner un sprite: en pixel art queda el sprite; en otro estilo entra directo su gemelo */
+const putSpriteRaw=putSprite;
+putSprite=function(chKey,act,flip){const L=putSpriteRaw(chKey,act,flip);if(!L||(S.style||'papel')==='pixel')return L;const sc=SC();const root=spriteToTwin(sc,L);selectOnly(root.id);commit();refreshSel();req();return root;};
+/* cambiar la acción también en el gemelo */
+const spriteSwapRaw=spriteSwap;
+spriteSwap=function(L,act){const sc=SC();const root=L&&(L.spriteTwin?L:rootIn(sc.layers,L));if(root&&root.spriteTwin){root.spriteTwin.act=act;twinAct(sc.layers,root,act);selectOnly(root.id);commit();refreshSel();req();return;}return spriteSwapRaw(L,act);};
+syncPiece=(o=>function(){const r=o.apply(this,arguments);try{const L=SL(),b=$('spActBox');if(!b||!L||L.sprite||EDIT)return r;const root=rootIn(SC().layers,L);if(!root||!root.spriteTwin)return r;b.hidden=false;b.textContent='';
+  const seg=el('div',{class:'seg',role:'group','aria-label':'Acción del personaje'});Object.entries(SPRITE_ACTS).forEach(([k,a])=>seg.append(el('button',{text:a.name,'aria-pressed':String(root.spriteTwin.act===k),onclick:()=>spriteSwap(root,k)})));
+  b.append(el('b',{text:'Acción del personaje'}),seg,el('p',{class:'note',text:'En pixel art vuelve a ser su sprite con esta misma acción.'}));}catch(e){}return r;})(syncPiece);
 
 genInitUI();loopUIInit();throwInit();$('mScript').onclick=()=>{try{closeMenu();}catch(e){}openScript();};$('scScript').onclick=openScript;
 /* estilo y sonido */
